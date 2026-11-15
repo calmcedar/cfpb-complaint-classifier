@@ -1,0 +1,10 @@
+label,train,val,test,train_subsample
+"Credit reporting, credit repair services, or other personal consumer reports",86138,10768,10767,17766
+Debt collection,67173,8397,8396,13854
+Mortgage,42340,5292,5293,8733
+Credit card or prepaid card,33100,4137,4138,6827
+Checking or savings account,22160,2770,2770,4570
+Student loan,17415,2177,2177,3592
+Vehicle loan or lease,9404,1176,1175,1940
+"Payday loan, title loan, or personal loan",7605,950,951,1569
+"Money transfer, virtual currency, or money service",5573,697,697,1149
