@@ -1,0 +1,11 @@
+﻿.venv/
+data/raw/*
+!data/raw/.gitkeep
+*.duckdb
+*.duckdb.wal
+.env
+mlruns/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.claude/
