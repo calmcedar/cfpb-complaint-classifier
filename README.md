@@ -17,7 +17,7 @@ chase the highest score.
 |---|---|---|
 | 1 | Data → DuckDB, SQL EDA | ✅ |
 | 2 | Target mapping, deduplication, fixed split | ✅ |
-| 3 | Baselines: TF-IDF + LR ✅, sentence embeddings + LR ⏳, MLflow tracking | 🟡 |
+| 3 | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | ✅ |
 | 4 | Fine-tuning a transformer | ⏳ |
 | 5 | LLM zero/few-shot | ⏳ |
 | 6 | Evaluation: bootstrap CIs, McNemar test, error analysis | ⏳ |
@@ -68,9 +68,27 @@ A random split is optimistic compared with a time-based one (same companies and 
 | Model | macro-F1 | weighted-F1 | Notes |
 |---|---|---|---|
 | TF-IDF (1–2-grams, 300k) + LogisticRegression, `class_weight=balanced`, C=8 | 0.815 | 0.859 | best C is at the edge of the grid {0.5, 2, 8} |
+| bge-small-en-v1.5 embeddings (max 512 tokens, frozen) + LogisticRegression, `class_weight=balanced`, C=1 | 0.759 | 0.812 | C barely matters (0.758–0.759) |
 
 Weakest classes for TF-IDF: *Payday loan, title loan, or personal loan* (F1 0.59) and *Vehicle loan or lease* (F1 0.75).
+Frozen embeddings + a linear classifier are **worse** than TF-IDF here (macro-F1 0.759 vs 0.815): the 384-dimensional
+sentence vectors lose the product-specific vocabulary that bag-of-words keeps. Their weakest classes are *Payday loan, title loan,
+or personal loan* (F1 0.48, precision 0.37) and *Vehicle loan or lease* (F1 0.68). This sets the bar for fine-tuning in phase 4.
 Test-set numbers will be reported only in the final evaluation phase ⏳.
+
+### Choosing the embedding model (pilot)
+
+Instead of picking a model by assumption, three configurations were compared on a stratified mini-sample
+(train on 6,000 texts, evaluate on 3,000 validation texts; single run, so differences of ~1 pp may be noise):
+
+| Configuration | macro-F1 | texts truncated | speed |
+|---|---|---|---|
+| bge-small-en-v1.5, 512 tokens | 0.741 | 12.1 % | 873 texts/s |
+| all-MiniLM-L6-v2, 512 tokens | 0.726 | 12.1 % | 1,404 texts/s |
+| all-MiniLM-L6-v2, 256 tokens (default) | 0.717 | 35.6 % | 2,017 texts/s |
+
+`bge-small-en-v1.5` was chosen. The pilot also shows that 12 % of validation texts exceed 512 tokens — relevant for
+`max_length` in the fine-tuning phase.
 
 ## Repository layout
 
@@ -78,7 +96,7 @@ Test-set numbers will be reported only in the final evaluation phase ⏳.
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               EDA and target-preparation SQL
-src/               load_data.py, prepare_data.py, train_tfidf.py, common.py, run_sql.py
+src/               load_data.py, prepare_data.py, train_tfidf.py, compare_embeddings.py, train_embeddings.py, common.py, run_sql.py
 notebooks/         01_eda.ipynb (visual EDA; logic lives in src/ and sql/)
 reports/           metrics tables and figures
 ```
@@ -95,6 +113,9 @@ kaggle datasets download -d selener/consumer-complaint-database -p data/raw --un
 python src/load_data.py        # CSV -> DuckDB
 python src/prepare_data.py     # mapping + dedup + split, writes data/processed/*_ids.csv
 python src/train_tfidf.py      # TF-IDF baseline, logs to MLflow (mlflow ui)
+python src/compare_embeddings.py  # pilot: which embedding model
+python src/train_embeddings.py    # bge-small embeddings (cached) + LR
+# GPU: install torch from https://download.pytorch.org/whl/cu126 before running the embedding scripts
 ```
 
 `requirements.txt` currently contains a full `pip freeze`; it will be trimmed to direct dependencies.
