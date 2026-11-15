@@ -8,6 +8,8 @@ The goal of this repository is to show *how* the problem is approached — repro
 leak-free evaluation, honest comparison of classical ML, fine-tuned transformers and LLMs — rather than to
 chase the highest score.
 
+> Design decisions, with evidence and who made them: [`docs/decisions.md`](docs/decisions.md). Investigations are in `notebooks/`.
+>
 > **Status: work in progress.** Sections marked ⏳ are not finished yet; nothing in this README is filled in with
 > numbers that were not actually measured.
 
@@ -17,7 +19,7 @@ chase the highest score.
 |---|---|---|
 | 1 | Data → DuckDB, SQL EDA | ✅ |
 | 2 | Target mapping, deduplication, fixed split | ✅ |
-| 3 | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | ✅ |
+| 3 | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | 🟡 (embedding-model choice under review, see D8) |
 | 4 | Fine-tuning a transformer | ⏳ |
 | 5 | LLM zero/few-shot | ⏳ |
 | 6 | Evaluation: bootstrap CIs, McNemar test, error analysis | ⏳ |
@@ -76,19 +78,23 @@ sentence vectors lose the product-specific vocabulary that bag-of-words keeps. T
 or personal loan* (F1 0.48, precision 0.37) and *Vehicle loan or lease* (F1 0.68). This sets the bar for fine-tuning in phase 4.
 Test-set numbers will be reported only in the final evaluation phase ⏳.
 
-### Choosing the embedding model (pilot)
+### Choosing the embedding model (pilot, [notebook 02](notebooks/02_embedding_model_selection.ipynb))
 
-Instead of picking a model by assumption, three configurations were compared on a stratified mini-sample
-(train on 6,000 texts, evaluate on 3,000 validation texts; single run, so differences of ~1 pp may be noise):
+Three configurations compared on mini-samples (6,000 train / 3,000 val texts, train and val only), **10 sampling seeds** and a paired bootstrap
+(numbers from `reports/embedding_pilot_results.csv` and `reports/embedding_pilot_paired_differences.csv`):
 
-| Configuration | macro-F1 | texts truncated | speed |
+| Configuration | macro-F1 (mean ± std over seeds) | texts truncated | speed |
 |---|---|---|---|
-| bge-small-en-v1.5, 512 tokens | 0.741 | 12.1 % | 873 texts/s |
-| all-MiniLM-L6-v2, 512 tokens | 0.726 | 12.1 % | 1,404 texts/s |
-| all-MiniLM-L6-v2, 256 tokens (default) | 0.717 | 35.6 % | 2,017 texts/s |
+| bge-small-en-v1.5, 512 tokens | 0.735 ± 0.006 | 11.7 % | 856 texts/s |
+| all-MiniLM-L6-v2, 512 tokens | 0.709 ± 0.008 | 11.7 % | 1,491 texts/s |
+| all-MiniLM-L6-v2, 256 tokens (default) | 0.705 ± 0.010 | 34.3 % | 2,124 texts/s |
 
-`bge-small-en-v1.5` was chosen. The pilot also shows that 12 % of validation texts exceed 512 tokens — relevant for
-`max_length` in the fine-tuning phase.
+- bge-small beats MiniLM@512 by +2.6 pp macro-F1 (better in 10/10 seeds; both the seed interval and the paired bootstrap exclude zero).
+- MiniLM@512 vs @256: +0.4 pp, **within noise**.
+- Not verified: whether the gap persists at full training size. The full-data embedding baseline above was run with `bge-small` **before** this
+  analysis existed; that choice is recorded as *agent decision, under review* (D8).
+
+![embedding pilot](reports/figures/embedding_pilot_seeds.png)
 
 ## Repository layout
 
@@ -96,8 +102,10 @@ Instead of picking a model by assumption, three configurations were compared on 
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               EDA and target-preparation SQL
-src/               load_data.py, prepare_data.py, train_tfidf.py, compare_embeddings.py, train_embeddings.py, common.py, run_sql.py
-notebooks/         01_eda.ipynb (visual EDA; logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, eda_queries.py, common.py, run_sql.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb (logic lives in src/ and sql/)
+docs/              decisions.md (decision log)
+tests/             pytest: test-split guard
 reports/           metrics tables and figures
 ```
 
@@ -113,7 +121,7 @@ kaggle datasets download -d selener/consumer-complaint-database -p data/raw --un
 python src/load_data.py        # CSV -> DuckDB
 python src/prepare_data.py     # mapping + dedup + split, writes data/processed/*_ids.csv
 python src/train_tfidf.py      # TF-IDF baseline, logs to MLflow (mlflow ui)
-python src/compare_embeddings.py  # pilot: which embedding model
+# pilot: run notebooks/02_embedding_model_selection.ipynb
 python src/train_embeddings.py    # bge-small embeddings (cached) + LR
 # GPU: install torch from https://download.pytorch.org/whl/cu126 before running the embedding scripts
 ```

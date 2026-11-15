@@ -13,11 +13,21 @@ PROC = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
 
 
-def load_split(name: str) -> pd.DataFrame:
-    """Return complaint_id, label, narrative for a saved split (train/val/test/train_subsample)."""
+def load_split(name: str, allow_test: bool = False) -> pd.DataFrame:
+    """Return complaint_id, label, narrative for a saved split (train/val/test/train_subsample).
+
+    The test split is guarded: only src/evaluate.py (final evaluation, run once) may pass allow_test=True.
+    tests/test_test_guard.py enforces this.
+    """
+    if name == "test" and not allow_test:
+        raise PermissionError("The test split is reserved for src/evaluate.py (final evaluation). Use val.")
     ids = pd.read_csv(PROC / f"{name}_ids.csv")
     con = duckdb.connect(str(DB_PATH), read_only=True)
-    texts = con.execute("SELECT complaint_id, narrative FROM complaints_dedup").df()
+    con.register("wanted_ids", ids[["complaint_id"]])
+    # Only the requested split's texts are read from the database
+    texts = con.execute(
+        "SELECT d.complaint_id, d.narrative FROM complaints_dedup d JOIN wanted_ids w USING (complaint_id)"
+    ).df()
     con.close()
     # Merge keeps the order of the id file, so row order is reproducible
     return ids.merge(texts, on="complaint_id", how="left")

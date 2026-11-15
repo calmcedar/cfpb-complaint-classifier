@@ -49,6 +49,7 @@ huey==3.5.4
 huggingface_hub==2.4.0
 idna==3.20
 importlib_metadata==10.2.0
+iniconfig==2.3.1
 ipykernel==7.4.0
 ipython==9.18.1
 ipython_pygments_lexers==1.1.1
@@ -96,6 +97,7 @@ pandocfilters==1.5.1
 parso==0.8.7
 pillow==13.0.0
 platformdirs==4.14.5
+pluggy==1.7.0
 prettytable==3.18.0
 prompt_toolkit==3.0.53
 propcache==0.5.4
@@ -110,6 +112,7 @@ pydantic==2.14.3
 pydantic_core==2.50.4
 Pygments==2.21.0
 pyparsing==3.3.3
+pytest==9.2.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
 python-multipart==0.0.33

@@ -1,0 +1,4 @@
+config,macro_f1_mean,macro_f1_std,macro_f1_min,macro_f1_max,weighted_f1_mean,truncated_share,texts_per_second
+bge-small@512,0.7347,0.0059,0.7248,0.7444,0.7933,0.117,855.639
+MiniLM@512,0.7085,0.0079,0.6971,0.7186,0.7776,0.117,1490.752
+MiniLM@256,0.7049,0.0097,0.6894,0.7228,0.774,0.343,2123.707
