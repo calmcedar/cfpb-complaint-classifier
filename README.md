@@ -1,0 +1,100 @@
+# Routing consumer complaints by financial product (CFPB)
+
+Multi-class text classification of customer complaints from the CFPB Consumer Complaint Database.
+Business framing: **automatically route an incoming complaint to the right product team**
+(Credit card, Mortgage, Debt collection, ...) from the complaint text alone.
+
+The goal of this repository is to show *how* the problem is approached — reproducible pipeline,
+leak-free evaluation, honest comparison of classical ML, fine-tuned transformers and LLMs — rather than to
+chase the highest score.
+
+> **Status: work in progress.** Sections marked ⏳ are not finished yet; nothing in this README is filled in with
+> numbers that were not actually measured.
+
+## Project status
+
+| Phase | Content | Status |
+|---|---|---|
+| 1 | Data → DuckDB, SQL EDA | ✅ |
+| 2 | Target mapping, deduplication, fixed split | ✅ |
+| 3 | Baselines: TF-IDF + LR ✅, sentence embeddings + LR ⏳, MLflow tracking | 🟡 |
+| 4 | Fine-tuning a transformer | ⏳ |
+| 5 | LLM zero/few-shot | ⏳ |
+| 6 | Evaluation: bootstrap CIs, McNemar test, error analysis | ⏳ |
+| 7 | FastAPI service + Docker | ⏳ |
+
+## Data
+
+- Source: Kaggle [`selener/consumer-complaint-database`](https://www.kaggle.com/datasets/selener/consumer-complaint-database)
+  (CFPB, 2011 – May 2019; 1,282,355 complaints, 18 columns). License: U.S. Government Works.
+- Only ~30 % of complaints have a consumer narrative (383,564 rows); the task uses only those.
+- Raw data and the DuckDB file are **not** committed (see `.gitignore`).
+
+### Finding 1 — the product taxonomy changed on 2017-04-23
+
+Old labels (e.g. *Credit card*, *Prepaid card*, *Consumer Loan*) stop on 2017-04-20…22 and new labels
+(e.g. *Credit card or prepaid card*, *Vehicle loan or lease*) start on 2017-04-24. Training on raw labels would
+let a model learn *when* a complaint was filed instead of *what it is about*.
+
+![taxonomy switch](reports/figures/taxonomy_switch.png)
+
+All labels are mapped onto the new taxonomy (9 classes, `sql/prepare_target.sql`). *Consumer Loan* is split by
+`sub_product`; *Other financial service* (292 rows) is dropped. The mapping is my own judgement and has not been validated against an official CFPB mapping table; the
+*Bank account or service → Checking or savings account* step in particular is an assumption.
+
+### Finding 2 — class imbalance and text length
+
+![class balance](reports/figures/class_balance.png)
+![text length](reports/figures/text_length.png)
+
+Imbalance (largest / smallest class) is about 15×, so **macro-F1 is the primary metric**; weighted-F1 and per-class reports are
+reported alongside.
+
+### Finding 3 — duplicate texts (leakage)
+
+About 5 % of rows are redundant copies of the same text (one text appears hundreds of times), and 187 distinct texts carry
+conflicting labels after mapping. Texts are normalized (lower-case, collapsed whitespace) and deduplicated **before** splitting;
+conflicting texts are dropped entirely. Final dataset: **363,636** complaints. Near-duplicates (similar but not identical
+texts) are not handled.
+
+## Split
+
+Random stratified 80/10/10 split, seed 42 — train 290,908 / val 36,364 / test 36,364. The same split (saved as ID
+files in `data/processed/`) is used for every model. Hyper-parameters are tuned on val only; the test set is untouched until the final evaluation.
+A random split is optimistic compared with a time-based one (same companies and templates appear on both sides); this is a known limitation.
+
+## Results so far (validation set only)
+
+| Model | macro-F1 | weighted-F1 | Notes |
+|---|---|---|---|
+| TF-IDF (1–2-grams, 300k) + LogisticRegression, `class_weight=balanced`, C=8 | 0.815 | 0.859 | best C is at the edge of the grid {0.5, 2, 8} |
+
+Weakest classes for TF-IDF: *Payday loan, title loan, or personal loan* (F1 0.59) and *Vehicle loan or lease* (F1 0.75).
+Test-set numbers will be reported only in the final evaluation phase ⏳.
+
+## Repository layout
+
+```
+data/raw/          Kaggle CSV (gitignored)
+data/processed/    split ID files (DuckDB file gitignored)
+sql/               EDA and target-preparation SQL
+src/               load_data.py, prepare_data.py, train_tfidf.py, common.py, run_sql.py
+notebooks/         01_eda.ipynb (visual EDA; logic lives in src/ and sql/)
+reports/           metrics tables and figures
+```
+
+## How to reproduce (phases 1–3 so far)
+
+Python 3.11. Kaggle API token in `.env` (see `.env.example`).
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+# download the data (token from .env exported as KAGGLE_API_TOKEN)
+kaggle datasets download -d selener/consumer-complaint-database -p data/raw --unzip
+python src/load_data.py        # CSV -> DuckDB
+python src/prepare_data.py     # mapping + dedup + split, writes data/processed/*_ids.csv
+python src/train_tfidf.py      # TF-IDF baseline, logs to MLflow (mlflow ui)
+```
+
+`requirements.txt` currently contains a full `pip freeze`; it will be trimmed to direct dependencies.
