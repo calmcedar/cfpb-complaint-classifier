@@ -78,3 +78,15 @@ without explicit approval and the decision is under review.
   Rule 3 ("logic in `src/`") is relaxed for one-off exploratory queries; anything reused by two places (metrics, plots, training data) stays in `src/`.
 - **Who.** Owner (chose C after the agent listed A/B/C).
 - **Caveats.** If an EDA query later turns out to be needed by a script, it must be moved to `src/` rather than copied.
+
+## D12 — Classifier × feature-set comparison (stage 1, defaults) — [notebook 03](../notebooks/03_classifier_grid.ipynb)
+- **Context.** LogReg as the baseline classifier was the agent's default; the owner asked for LR, SVM, RF and gradient boosting to be compared, with feature sets and embedding models as a second axis.
+- **Options / design.** Feature sets: TF-IDF, TF-IDF+SVD256, bge-small@512, MiniLM@512, MiniLM@256; classifiers: LogReg, LinearSVC, RandomForest, HistGradientBoosting (+ classic GB on a 30k subsample). Defaults with `class_weight='balanced'`.
+- **Data.** 22 cells, validation only. Best: TF-IDF + LinearSVC 0.823, TF-IDF + LogReg 0.806; best embedding combination 0.775; RandomForest overfits most (gap ≈ 0.25). Details and limitations in the notebook.
+- **Decision.** Design: owner (feature sets incl. SVD for trees, 30k sample for classic GB, balanced weights, metrics incl. ROC-AUC/log-loss/recall, recall informational only). Per-cell 15-minute time budget that switches a cell to a subsample: agent's, delegated by the owner; in the run no cell exceeded it, all main cells used full train.
+  **Selection of candidates for tuning: pending the owner's decision** (the agent proposed four combinations in the notebook).
+- **Caveats.** One seed per cell; defaults are not tuned (the ranking of tuned models may differ); trees saw only dense 256–384-dim features.
+
+## D13 — Notebook numbering
+- Notebooks are numbered in order of work: 01 EDA, 02 embedding pilot, 03 classifier grid; 04 error analysis and 05 hyper-parameter tuning come next. A separate "baseline comparison" notebook is dropped: it is covered by two cells of 03.
+- **Who.** Owner (agreed after the agent proposed it).

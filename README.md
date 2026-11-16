@@ -4,9 +4,10 @@ Multi-class text classification of customer complaints from the CFPB Consumer Co
 Business framing: **automatically route an incoming complaint to the right product team**
 (Credit card, Mortgage, Debt collection, ...) from the complaint text alone.
 
-The goal of this repository is to show *how* the problem is approached — reproducible pipeline,
-leak-free evaluation, honest comparison of classical ML, fine-tuned transformers and LLMs — rather than to
-chase the highest score.
+The goal of this repository is to show *how* a model is built end to end: a reproducible pipeline, leak-free evaluation,
+and model selection driven by evidence. Candidates (classical ML, fine-tuned transformers, LLMs) are compared on several
+metrics at once — macro-F1, ROC-AUC, rare-class recall, overfit gap, cost — with uncertainty estimates; the best
+candidates are then tuned. The aim is the best model that holds up on unseen data, with every trade-off documented.
 
 > Design decisions, with evidence and who made them: [`docs/decisions.md`](docs/decisions.md). Investigations are in `notebooks/`.
 >
@@ -19,10 +20,13 @@ chase the highest score.
 |---|---|---|
 | 1 | Data → DuckDB, SQL EDA | ✅ |
 | 2 | Target mapping, deduplication, fixed split | ✅ |
-| 3 | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | 🟡 (embedding-model choice under review, see D8) |
+| 3a | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | ✅ (embedding-model choice under review, see D8) |
+| 3b | Classifier × feature-set comparison (LR, LinearSVC, RF, HistGB on TF-IDF, TF-IDF+SVD, three embeddings) | ✅ run; selection of candidates pending |
+| 3c | Error analysis of the selected combination | ⏳ |
+| 3d | Hyper-parameter tuning (Optuna) of the selected combinations | ⏳ |
 | 4 | Fine-tuning a transformer | ⏳ |
 | 5 | LLM zero/few-shot | ⏳ |
-| 6 | Evaluation: bootstrap CIs, McNemar test, error analysis | ⏳ |
+| 6 | Final evaluation: bootstrap CIs, McNemar test, error analysis (test split, once) | ⏳ |
 | 7 | FastAPI service + Docker | ⏳ |
 
 ## Data
@@ -96,14 +100,33 @@ Three configurations compared on mini-samples (6,000 train / 3,000 val texts, tr
 
 ![embedding pilot](reports/figures/embedding_pilot_seeds.png)
 
+### Classifier × feature-set comparison ([notebook 03](notebooks/03_classifier_grid.ipynb))
+
+5 feature sets (TF-IDF, TF-IDF+SVD256, bge-small@512, MiniLM@512, MiniLM@256) × 4 classifiers (LogReg, LinearSVC, RandomForest, HistGradientBoosting) with
+default-like settings and `class_weight='balanced'`; classic GradientBoosting on a 30k subsample as a reference. Validation only, one run per cell,
+95 % bootstrap CIs. Full table: `reports/classifier_grid.csv`; per-class recall/AUC: `reports/classifier_grid_per_class.csv`.
+
+| Combination | val macro-F1 (95 % CI) | train − val gap | macro ROC-AUC | fit, s |
+|---|---|---|---|---|
+| TF-IDF + LinearSVC | 0.823 [0.818, 0.828] | 0.154 | 0.974 | 44 |
+| TF-IDF + LogReg | 0.806 [0.801, 0.811] | 0.074 | 0.977 | 108 |
+| bge-small@512 + LinearSVC | 0.775 [0.769, 0.780] | 0.001 | 0.966 | 119 |
+| bge-small@512 + HistGB | 0.762 [0.757, 0.768] | 0.062 | 0.969 | 59 |
+| bge-small@512 + RandomForest | 0.749 [0.743, 0.755] | 0.245 | 0.958 | 27 |
+
+![classifier grid](reports/figures/grid_f1_heatmap.png)
+
+TF-IDF beats frozen embeddings; RandomForest overfits most; the hardest class everywhere is *Payday loan, title loan, or personal loan*. No combination
+is selected yet (tuning with Optuna comes next); see the notebook for overfit, cost, pairwise-difference and rare-class figures and for limitations.
+
 ## Repository layout
 
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, common.py, run_sql.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
 tests/             pytest: test-split guard
 reports/           metrics tables and figures

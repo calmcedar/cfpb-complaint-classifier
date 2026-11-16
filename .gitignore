@@ -13,3 +13,9 @@ mlflow.db
 models/
 *.npy
 data/processed/*_meta.json
+
+# derived feature/prediction caches
+data/processed/*.npz
+data/processed/grid_preds/
+data/processed/grid_cells/
+data/processed/*.log

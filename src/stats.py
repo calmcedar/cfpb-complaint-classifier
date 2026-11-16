@@ -1,5 +1,6 @@
 """Bootstrap utilities for macro-F1 (reused in the final evaluation phase)."""
 import numpy as np  # fast resampling
+from scipy.stats import rankdata  # ranks for AUC
 
 
 def _encode(*arrays):
@@ -46,3 +47,44 @@ def bootstrap_mean_ci(values, n_boot: int = 10_000, seed: int = 42, alpha: float
     rng = np.random.default_rng(seed)
     means = np.array([v[rng.integers(0, len(v), len(v))].mean() for _ in range(n_boot)])
     return float(v.mean()), *np.quantile(means, [alpha / 2, 1 - alpha / 2])
+
+
+def auc_ovr(y: np.ndarray, s: np.ndarray, k: int) -> np.ndarray:
+    """One-vs-rest ROC-AUC per class from integer labels y and a score matrix s (n x k); rank-based (Mann-Whitney)."""
+    out = np.full(k, np.nan)
+    for c in range(k):
+        pos = y == c
+        n_pos, n_neg = int(pos.sum()), len(y) - int(pos.sum())
+        if n_pos == 0 or n_neg == 0:
+            continue
+        r = rankdata(s[:, c])  # ties get average ranks
+        out[c] = (r[pos].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
+    return out
+
+
+def macro_auc(y: np.ndarray, s: np.ndarray) -> float:
+    return float(np.nanmean(auc_ovr(y, s, s.shape[1])))
+
+
+def bootstrap_macro_auc(y: np.ndarray, s: np.ndarray, n_boot: int = 500, seed: int = 42, alpha: float = 0.05):
+    """Point estimate and percentile bootstrap CI of macro one-vs-rest ROC-AUC (resampling examples)."""
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    vals = np.array([macro_auc(y[i], s[i]) for i in (rng.integers(0, n, n) for _ in range(n_boot))])
+    return macro_auc(y, s), *np.quantile(vals, [alpha / 2, 1 - alpha / 2])
+
+
+def pairwise_bootstrap_macro_f1(y: np.ndarray, preds: dict, k: int, n_boot: int = 1000, seed: int = 42):
+    """Macro-F1 of every model on the same bootstrap resamples (paired). Returns (names, point estimates, n_boot x m matrix).
+
+    Differences between any two models are then read from the matrix: boot[:, a] - boot[:, b].
+    """
+    names = list(preds)
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    boot = np.empty((n_boot, len(names)))
+    for b in range(n_boot):
+        i = rng.integers(0, n, n)
+        boot[b] = [_macro_f1(y[i], preds[m][i], k) for m in names]
+    point = np.array([_macro_f1(y, preds[m], k) for m in names])
+    return names, point, boot
