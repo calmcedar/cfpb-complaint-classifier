@@ -101,7 +101,7 @@ Three configurations compared on mini-samples (6,000 train / 3,000 val texts, tr
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
-sql/               EDA and target-preparation SQL
+sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
 src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, common.py, run_sql.py
 notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
