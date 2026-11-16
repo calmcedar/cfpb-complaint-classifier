@@ -70,3 +70,11 @@ without explicit approval and the decision is under review.
 ## D10 — Environment and tooling
 - **Decision.** Windows 11 + RTX 3060: PyTorch CUDA 12.6 build (not MPS as in the original brief); MLflow with a local SQLite backend (`mlflow.db`) and artifacts in `mlruns/`.
 - **Who.** Hardware/OS: owner (stated in chat). MLflow SQLite backend: **agent, not approved** (minor; the file-store backend was not compared).
+
+## D11 — Where exploratory SQL lives
+- **Context.** EDA queries existed twice: `sql/eda.sql` (run by `src/run_sql.py`) and `src/eda_queries.py` (called by notebook 01). Duplication, and the notebook did not show the SQL it relied on.
+- **Options.** (A) SQL files in `sql/`, read by the notebook; (B) functions only in `src/`; (C) SQL inline in notebook cells via `con.sql(...)`.
+- **Decision.** (C). `sql/eda.sql`, `reports/eda_output.txt`, `src/eda_queries.py`, `src/run_sql.py` removed. `sql/prepare_target.sql` stays (executed by the pipeline, `src/prepare_data.py`).
+  Rule 3 ("logic in `src/`") is relaxed for one-off exploratory queries; anything reused by two places (metrics, plots, training data) stays in `src/`.
+- **Who.** Owner (chose C after the agent listed A/B/C).
+- **Caveats.** If an EDA query later turns out to be needed by a script, it must be moved to `src/` rather than copied.
