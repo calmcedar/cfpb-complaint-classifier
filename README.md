@@ -21,9 +21,10 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 1 | Data → DuckDB, SQL EDA | ✅ |
 | 2 | Target mapping, deduplication, fixed split | ✅ |
 | 3a | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | ✅ (embedding-model choice under review, see D8) |
-| 3b | Classifier × feature-set comparison (LR, LinearSVC, RF, HistGB on TF-IDF, TF-IDF+SVD, three embeddings) | ✅ run; selection of candidates pending |
-| 3c | Error analysis of the selected combination | ⏳ |
-| 3d | Hyper-parameter tuning (Optuna) of the selected combinations | ⏳ |
+| 3b | Classifier × feature-set comparison (LR, LinearSVC, RF, HistGB on TF-IDF, TF-IDF+SVD, three embeddings) | ✅ run; three combinations shortlisted for tuning (D14) |
+| 3c | Hyper-parameter tuning (Optuna) of the three shortlisted combinations, [notebook 04](notebooks/04_hyperparameter_tuning.ipynb) | ✅ |
+| 3c+ | Tuned models rebuilt and saved as pipelines, [notebook 04b](notebooks/04b_reproduce_final_models.ipynb) | ✅ |
+| 3d | Error analysis of the selected combination (notebook 05) | ⏳ |
 | 4 | Fine-tuning a transformer | ⏳ |
 | 5 | LLM zero/few-shot | ⏳ |
 | 6 | Final evaluation: bootstrap CIs, McNemar test, error analysis (test split, once) | ⏳ |
@@ -116,8 +117,34 @@ default-like settings and `class_weight='balanced'`; classic GradientBoosting on
 
 ![classifier grid](reports/figures/grid_f1_heatmap.png)
 
-TF-IDF beats frozen embeddings; RandomForest overfits most; the hardest class everywhere is *Payday loan, title loan, or personal loan*. No combination
-is selected yet (tuning with Optuna comes next); see the notebook for overfit, cost, pairwise-difference and rare-class figures and for limitations.
+TF-IDF beats frozen embeddings; RandomForest overfits most; the hardest class everywhere is *Payday loan, title loan, or personal loan*. See the notebook for overfit, cost, pairwise-difference and rare-class figures and for limitations.
+
+### Hyper-parameter tuning ([notebook 04](notebooks/04_hyperparameter_tuning.ipynb))
+
+Optuna (TPE) on validation macro-F1; 119 / 83 / 33 trials; trial 0 = the stage-1 default. Numbers from `reports/tuning_default_vs_best.csv`.
+
+| Combination | default | tuned | gain (paired 95 % CI) | train − val gap |
+|---|---|---|---|---|
+| TF-IDF + LinearSVC | 0.8234 | 0.8275 | +0.42 pp [+0.19, +0.64] | 0.154 → 0.127 |
+| TF-IDF + LogReg | 0.8062 | 0.8191 | +1.29 pp [+0.93, +1.64] | 0.077 → 0.163 |
+| bge-small@512 + LinearSVC | 0.7745 | 0.7748 | within noise | 0.001 → 0.001 |
+
+Tuning moves the score by at most ~1.3 pp, much less than the ~5 pp gap between TF-IDF and frozen embeddings. The best trial is a maximum over
+many noisy validation scores, so these values are optimistic; the unbiased estimate comes only from the test split. Several LogReg trials did not converge within
+`max_iter` (not investigated further). Limitations and parameter effects: the notebook.
+
+![tuning history](reports/figures/tuning_history.png)
+
+### Saved models ([notebook 04b](notebooks/04b_reproduce_final_models.ipynb), D16)
+
+The three tuned combinations are refit on the full train split and saved as scikit-learn pipelines (`models/*.pkl`, local only; parameters and metrics in `models/*.json`).
+Numbers from `reports/saved_models.csv`:
+
+| Model | rebuilt val macro-F1 | notebook 04 | train − val gap |
+|---|---|---|---|
+| TF-IDF + LinearSVC | 0.8275 | 0.8275 (exact) | 0.127 |
+| TF-IDF + LogReg | 0.8186 | 0.8191 (−0.055 pp, within noise, not exact) | 0.151 |
+| bge-small@512 + LinearSVC | 0.7748 | 0.7748 (exact) | 0.001 |
 
 ## Repository layout
 
@@ -125,10 +152,11 @@ is selected yet (tuning with Optuna comes next); see the notebook for overfit, c
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, common.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
-tests/             pytest: test-split guard
+models/            best_params.json, metadata JSON of saved models (the .pkl files are local only)
+tests/             pytest: test-split guard, metric parity, TF-IDF equivalence
 reports/           metrics tables and figures
 ```
 
