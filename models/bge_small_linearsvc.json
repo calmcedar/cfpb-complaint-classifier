@@ -1,0 +1,30 @@
+{
+  "combination": "bge-small@512 + LinearSVC",
+  "study": "bge_svm",
+  "trial": 11,
+  "params": {
+    "C": 0.2913897713901309,
+    "loss": "squared_hinge"
+  },
+  "tuning_val_macro_f1": 0.7748282749088998,
+  "tuning_gap": 0.0005520486879327935,
+  "fit_s": 416.0,
+  "val": {
+    "macro_f1": 0.7748282749088999,
+    "weighted_f1": 0.8226094881624147
+  },
+  "train": {
+    "macro_f1": 0.7753803235968326,
+    "weighted_f1": 0.8221523493227404
+  },
+  "gap_macro_f1": 0.0005520486879326825,
+  "n_train": 290908,
+  "seed": 42,
+  "sklearn": "1.9.1",
+  "python": "3.11.9",
+  "pkl_mb": 0.0,
+  "encoder": {
+    "model_id": "BAAI/bge-small-en-v1.5",
+    "max_length": 512
+  }
+}

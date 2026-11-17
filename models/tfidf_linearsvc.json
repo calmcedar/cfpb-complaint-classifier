@@ -1,0 +1,31 @@
+{
+  "combination": "TF-IDF + LinearSVC",
+  "study": "tfidf_svm",
+  "trial": 82,
+  "params": {
+    "C": 0.4561618772650901,
+    "loss": "squared_hinge",
+    "max_features": 500000,
+    "min_df": 5,
+    "max_df": 0.8,
+    "ngram": "1-2",
+    "sublinear_tf": true
+  },
+  "tuning_val_macro_f1": 0.8275276917602179,
+  "tuning_gap": 0.12741256079673535,
+  "fit_s": 84.6,
+  "val": {
+    "macro_f1": 0.827527691760218,
+    "weighted_f1": 0.8673363243719834
+  },
+  "train": {
+    "macro_f1": 0.9549402525569535,
+    "weighted_f1": 0.9518360464706579
+  },
+  "gap_macro_f1": 0.12741256079673546,
+  "n_train": 290908,
+  "seed": 42,
+  "sklearn": "1.9.1",
+  "python": "3.11.9",
+  "pkl_mb": 37.5
+}

@@ -1,0 +1,44 @@
+{
+  "tfidf_linearsvc": {
+    "combination": "TF-IDF + LinearSVC",
+    "study": "tfidf_svm",
+    "trial": 82,
+    "params": {
+      "C": 0.4561618772650901,
+      "loss": "squared_hinge",
+      "max_features": 500000,
+      "min_df": 5,
+      "max_df": 0.8,
+      "ngram": "1-2",
+      "sublinear_tf": true
+    },
+    "tuning_val_macro_f1": 0.8275276917602179,
+    "tuning_gap": 0.12741256079673535
+  },
+  "tfidf_logreg": {
+    "combination": "TF-IDF + LogReg",
+    "study": "tfidf_lr",
+    "trial": 25,
+    "params": {
+      "C": 14.111114383190236,
+      "max_features": 500000,
+      "min_df": 3,
+      "max_df": 1.0,
+      "ngram": "1-2",
+      "sublinear_tf": true
+    },
+    "tuning_val_macro_f1": 0.8191201369833163,
+    "tuning_gap": 0.1625115768799985
+  },
+  "bge_small_linearsvc": {
+    "combination": "bge-small@512 + LinearSVC",
+    "study": "bge_svm",
+    "trial": 11,
+    "params": {
+      "C": 0.2913897713901309,
+      "loss": "squared_hinge"
+    },
+    "tuning_val_macro_f1": 0.7748282749088998,
+    "tuning_gap": 0.0005520486879327935
+  }
+}

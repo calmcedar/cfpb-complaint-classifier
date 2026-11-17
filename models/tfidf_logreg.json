@@ -1,0 +1,30 @@
+{
+  "combination": "TF-IDF + LogReg",
+  "study": "tfidf_lr",
+  "trial": 25,
+  "params": {
+    "C": 14.111114383190236,
+    "max_features": 500000,
+    "min_df": 3,
+    "max_df": 1.0,
+    "ngram": "1-2",
+    "sublinear_tf": true
+  },
+  "tuning_val_macro_f1": 0.8191201369833163,
+  "tuning_gap": 0.1625115768799985,
+  "fit_s": 257.1,
+  "val": {
+    "macro_f1": 0.8185653453170164,
+    "weighted_f1": 0.8615553968438563
+  },
+  "train": {
+    "macro_f1": 0.9696803284767223,
+    "weighted_f1": 0.9648897322640617
+  },
+  "gap_macro_f1": 0.15111498315970584,
+  "n_train": 290908,
+  "seed": 42,
+  "sklearn": "1.9.1",
+  "python": "3.11.9",
+  "pkl_mb": 23.4
+}
