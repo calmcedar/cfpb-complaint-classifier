@@ -10,7 +10,8 @@ __pycache__/
 .ipynb_checkpoints/
 .claude/
 mlflow.db
-models/
+models/*.pkl
+models/*.joblib
 *.npy
 data/processed/*_meta.json
 
@@ -19,3 +20,7 @@ data/processed/*.npz
 data/processed/grid_preds/
 data/processed/grid_cells/
 data/processed/*.log
+
+# tuning caches and Optuna journals
+data/processed/tuning_preds/
+data/processed/*.journal

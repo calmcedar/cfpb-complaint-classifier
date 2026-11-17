@@ -101,9 +101,11 @@ def _metrics(y, s, k, has_proba):
     return out, (prec, rec, f1, sup)
 
 
-def run_cell(feat, clf_name):
+def run_cell(feat, clf_name, cell_dir=None, pred_dir=None, experiment="cfpb-classifier-grid", extra=None):
+    """Fit one cell and cache its result. Stage 2 reuses this with its own dirs/experiment and extra row fields."""
+    cell_dir, pred_dir = cell_dir or CELL_DIR, pred_dir or PRED_DIR
     cell = f"{feat}/{clf_name}"
-    out_json = CELL_DIR / f"{feat}__{clf_name}.json"
+    out_json = cell_dir / f"{feat}__{clf_name}.json"
     if out_json.exists():
         print(f"skip {cell} (done)")
         return
@@ -129,24 +131,25 @@ def run_cell(feat, clf_name):
     f1_pt, f1_lo, f1_hi = stats.bootstrap_macro_f1(y_va_c, p_va)
     auc_pt, auc_lo, auc_hi = stats.bootstrap_macro_auc(y_va_c, s_va)
     auc_c = stats.auc_ovr(y_va_c, s_va, k)
-    PRED_DIR.mkdir(parents=True, exist_ok=True)
-    np.save(PRED_DIR / f"{feat}__{clf_name}_val_pred.npy", p_va.astype("int16"))
-    np.save(PRED_DIR / f"{feat}__{clf_name}_val_scores.npy", s_va.astype("float32"))
+    pred_dir.mkdir(parents=True, exist_ok=True)
+    np.save(pred_dir / f"{feat}__{clf_name}_val_pred.npy", p_va.astype("int16"))
+    np.save(pred_dir / f"{feat}__{clf_name}_val_scores.npy", s_va.astype("float32"))
     row = {"cell": cell, "features": feat, "classifier": clf_name, "n_train": len(idx), "n_features": X_tr.shape[1],
            "threads": THREADS[clf_name], "fit_s": round(fit_s, 1), "predict_val_s": round(predict_s, 2),
            "projected_full_fit_s": None if projected is None else round(projected), "not_converged": not_converged,
            **{f"train_{a}": b for a, b in m_tr.items()}, **{f"val_{a}": b for a, b in m_va.items()},
            "val_macro_f1_lo": f1_lo, "val_macro_f1_hi": f1_hi, "val_macro_auc_lo": auc_lo, "val_macro_auc_hi": auc_hi,
-           "gap_macro_f1": m_tr["macro_f1"] - m_va["macro_f1"], "gap_macro_auc": m_tr["macro_auc"] - m_va["macro_auc"]}
+           "gap_macro_f1": m_tr["macro_f1"] - m_va["macro_f1"], "gap_macro_auc": m_tr["macro_auc"] - m_va["macro_auc"],
+           **(extra or {})}
     per_class = [{"cell": cell, "class": c, "val_precision": prec[i], "val_recall": rec[i], "val_f1": f1[i],
                   "val_auc": auc_c[i], "val_support": int(sup[i])} for i, c in enumerate(classes)]
-    setup_mlflow("cfpb-classifier-grid")
+    setup_mlflow(experiment)
     with mlflow.start_run(run_name=cell):
         mlflow.log_params({"features": feat, "classifier": clf_name, "n_train": len(idx), "seed": SEED,
                            **{f"p_{a}": str(b) for a, b in clf.get_params().items()}})
         mlflow.log_metrics({a: float(b) for a, b in row.items()
                             if isinstance(b, (int, float, np.floating)) and not pd.isna(b) and a.startswith(("train_", "val_", "fit_", "gap_"))})
-    CELL_DIR.mkdir(parents=True, exist_ok=True)
+    cell_dir.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps({"row": row, "per_class": per_class}, default=float))
     print(f"  val macro-F1 {m_va['macro_f1']:.4f} [{f1_lo:.4f}, {f1_hi:.4f}], AUC {m_va['macro_auc']:.4f}, "
           f"train F1 {m_tr['macro_f1']:.4f}, fit {fit_s:.0f}s", flush=True)
@@ -159,15 +162,15 @@ def run_reference_parallel(n_jobs: int = 4):
     Parallel(n_jobs=n_jobs)(delayed(run_cell)(f, c) for f, c in todo)
 
 
-def collect():
+def collect(cell_dir=None, prefix="classifier_grid"):
     """Assemble per-cell result files into the report tables (idempotent)."""
     rows, per_class = [], []
-    for f in sorted(CELL_DIR.glob("*.json")):
+    for f in sorted((cell_dir or CELL_DIR).glob("*.json")):
         d = json.loads(f.read_text())
         rows.append(d["row"])
         per_class += d["per_class"]
-    pd.DataFrame(rows).to_csv(REPORTS / "classifier_grid.csv", index=False)
-    pd.DataFrame(per_class).to_csv(REPORTS / "classifier_grid_per_class.csv", index=False)
+    pd.DataFrame(rows).to_csv(REPORTS / f"{prefix}.csv", index=False)
+    pd.DataFrame(per_class).to_csv(REPORTS / f"{prefix}_per_class.csv", index=False)
     print(f"collected {len(rows)} cells")
 
 
