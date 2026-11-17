@@ -1,0 +1,11 @@
+study,round,target,trials_done,best_trial,best_value,extended,budget_exhausted
+tfidf_svm,1,80,81,45,0.8273438958603353,False,False
+tfidf_lr,1,80,81,25,0.8191201369833163,False,False
+bge_svm,1,30,31,11,0.7748282749088998,False,False
+tfidf_svm,1,80,102,82,0.8275276917602179,True,False
+tfidf_lr,1,80,83,25,0.8191201369833163,False,False
+bge_svm,1,30,33,11,0.7748282749088998,False,False
+tfidf_svm,2,120,121,82,0.8275276917602179,False,False
+tfidf_svm,1,80,121,82,0.8275276917602179,False,False
+tfidf_lr,1,80,83,25,0.8191201369833163,False,False
+bge_svm,1,30,33,11,0.7748282749088998,False,False

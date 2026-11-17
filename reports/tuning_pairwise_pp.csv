@@ -1,0 +1,7 @@
+,TF-IDF + LinearSVC / default,TF-IDF + LinearSVC / best (t82),TF-IDF + LogReg / default,TF-IDF + LogReg / best (t25),bge-small@512 + LinearSVC / default,bge-small@512 + LinearSVC / best (t11)
+TF-IDF + LinearSVC / default,,-0.42,1.71,0.42,4.88,4.85
+TF-IDF + LinearSVC / best (t82),0.42,,2.13,0.84,5.3,5.27
+TF-IDF + LogReg / default,-1.71,-2.13,,-1.29,3.17,3.14
+TF-IDF + LogReg / best (t25),-0.42,-0.84,1.29,,4.46,4.43
+bge-small@512 + LinearSVC / default,-4.88,-5.3,-3.17,-4.46,,
+bge-small@512 + LinearSVC / best (t11),-4.85,-5.27,-3.14,-4.43,,
