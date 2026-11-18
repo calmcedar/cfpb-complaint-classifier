@@ -1,0 +1,13 @@
+true,predicted,errors,share_of_errors
+"Credit reporting, credit repair services, or other personal consumer reports",Debt collection,666,0.13805970149253732
+Debt collection,"Credit reporting, credit repair services, or other personal consumer reports",447,0.09266169154228855
+"Credit reporting, credit repair services, or other personal consumer reports",Credit card or prepaid card,314,0.06509121061359867
+Credit card or prepaid card,Checking or savings account,177,0.03669154228855721
+"Credit reporting, credit repair services, or other personal consumer reports",Vehicle loan or lease,175,0.03627694859038143
+"Credit reporting, credit repair services, or other personal consumer reports",Mortgage,174,0.036069651741293535
+Checking or savings account,Credit card or prepaid card,165,0.034203980099502485
+Credit card or prepaid card,"Credit reporting, credit repair services, or other personal consumer reports",156,0.03233830845771144
+Credit card or prepaid card,Debt collection,149,0.030887230514096187
+Debt collection,Credit card or prepaid card,143,0.029643449419568823
+Debt collection,Mortgage,123,0.025497512437810944
+"Payday loan, title loan, or personal loan",Debt collection,122,0.02529021558872305

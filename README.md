@@ -24,7 +24,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 3b | Classifier × feature-set comparison (LR, LinearSVC, RF, HistGB on TF-IDF, TF-IDF+SVD, three embeddings) | ✅ run; three combinations shortlisted for tuning (D14) |
 | 3c | Hyper-parameter tuning (Optuna) of the three shortlisted combinations, [notebook 04](notebooks/04_hyperparameter_tuning.ipynb) | ✅ |
 | 3c+ | Tuned models rebuilt and saved as pipelines, [notebook 04b](notebooks/04b_reproduce_final_models.ipynb) | ✅ |
-| 3d | Error analysis of the selected combination (notebook 05) | ⏳ |
+| 3d | Error analysis of the best classical model, [notebook 05](notebooks/05_error_analysis.ipynb) | ✅ |
 | 4 | Fine-tuning a transformer | ⏳ |
 | 5 | LLM zero/few-shot | ⏳ |
 | 6 | Final evaluation: bootstrap CIs, McNemar test, error analysis (test split, once) | ⏳ |
@@ -146,14 +146,26 @@ Numbers from `reports/saved_models.csv`:
 | TF-IDF + LogReg | 0.8186 | 0.8191 (−0.055 pp, within noise, not exact) | 0.151 |
 | bge-small@512 + LinearSVC | 0.7748 | 0.7748 (exact) | 0.001 |
 
+### Error analysis ([notebook 05](notebooks/05_error_analysis.ipynb), D17)
+
+Tuned TF-IDF + LinearSVC on val (4,824 errors out of 36,364). Tables: `reports/error_*.csv`.
+
+- About **23 %** of the errors are Credit reporting ↔ Debt collection; these products share vocabulary and some labels are genuinely ambiguous (not measured).
+- Weakest classes: *Payday loan, title loan, or personal loan* (F1 0.615 [0.589, 0.641]) and *Vehicle loan or lease* (0.768, precision 0.71). Strongest: Mortgage 0.938.
+- Short complaints (≤ 76 words) are hardest: macro-F1 0.755 vs 0.851 for the longer half.
+- The highest-weight words are largely company names; with a random split this is partly a shortcut whose size is unknown.
+
+![per-class F1](reports/figures/error_f1_per_class.png)
+![confusion matrix](reports/figures/error_confusion.png)
+
 ## Repository layout
 
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, common.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
 models/            best_params.json, metadata JSON of saved models (the .pkl files are local only)
 tests/             pytest: test-split guard, metric parity, TF-IDF equivalence

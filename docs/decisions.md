@@ -121,3 +121,12 @@ Written because the structure changed several times on the owner's feedback and 
 - **Result.** SVC and bge-small reproduce the tuning numbers exactly; LogReg differs by −0.055 pp (probably non-convergence at `max_iter=300` amplifying tiny float differences; not tested), which is within noise but above the stated threshold, so it is reported as not exactly reproduced.
 - **Deferred by the owner.** Removing the double encoding of train texts for bge-small (reuse the cached embeddings) was not done, because the text-in pipeline is needed for the service (phase 7). A final optimisation / full-run notebook is planned for the end of the project, together with the repo hygiene list (split `requirements.txt`, LICENSE, CI).
 - **Caveats.** `.pkl` files depend on library versions (recorded in the JSON) and must not be loaded from untrusted sources; the GPU fp16 encoder gives slightly different vectors on CPU.
+
+## D17 — Error analysis of the best classical model — [notebook 05](../notebooks/05_error_analysis.ipynb)
+- **Context.** Before fine-tuning (phase 4) the owner wanted to see where the best classical model errs.
+- **Decision.**
+  - *Owner:* analyse only TF-IDF + LinearSVC (the strongest); show a few example complaint texts (the CFPB data is public and masked).
+  - *Agent, not individually approved:* slices (text-length quartiles, `XXXX` masks, before / after 2017-04-23), 95 % bootstrap CIs per class and slice, top words from coefficients, examples taken at random from the three largest error pairs.
+- **Result.** About 23 % of errors are Credit reporting ↔ Debt collection (partly label ambiguity); weakest classes *Payday…* (F1 0.615) and *Vehicle loan* (0.768, precision-limited); short texts are hardest (F1 0.755 vs 0.851 for long); the model leans on company / brand names (the effect size is unknown, see D4).
+- **Caveats.** One model, one split, validation only; slice comparisons are descriptive and unpaired; no manual relabelling.
+
