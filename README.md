@@ -20,7 +20,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 |---|---|---|
 | 1 | Data → DuckDB, SQL EDA | ✅ |
 | 2 | Target mapping, deduplication, fixed split | ✅ |
-| 3a | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | ✅ (embedding-model choice under review, see D8) |
+| 3a | Baselines: TF-IDF + LR, sentence embeddings + LR, MLflow tracking | ✅ (embedding model bge-small accepted, D8) |
 | 3b | Classifier × feature-set comparison (LR, LinearSVC, RF, HistGB on TF-IDF, TF-IDF+SVD, three embeddings) | ✅ run; three combinations shortlisted for tuning (D14) |
 | 3c | Hyper-parameter tuning (Optuna) of the three shortlisted combinations, [notebook 04](notebooks/04_hyperparameter_tuning.ipynb) | ✅ |
 | 3c+ | Tuned models rebuilt and saved as pipelines, [notebook 04b](notebooks/04b_reproduce_final_models.ipynb) | ✅ |
@@ -96,8 +96,8 @@ Three configurations compared on mini-samples (6,000 train / 3,000 val texts, tr
 
 - bge-small beats MiniLM@512 by +2.6 pp macro-F1 (better in 10/10 seeds; both the seed interval and the paired bootstrap exclude zero).
 - MiniLM@512 vs @256: +0.4 pp, **within noise**.
-- Not verified: whether the gap persists at full training size. The full-data embedding baseline above was run with `bge-small` **before** this
-  analysis existed; that choice is recorded as *agent decision, under review* (D8).
+- At full training size (notebook 03) bge-small@512 still beats MiniLM@512 with every classifier, by +0.9…+1.7 pp. The full-data embedding baseline above was run with `bge-small` **before** this
+  analysis existed; the choice was later reviewed and accepted by the owner (D8).
 
 ![embedding pilot](reports/figures/embedding_pilot_seeds.png)
 

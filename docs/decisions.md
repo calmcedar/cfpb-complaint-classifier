@@ -40,25 +40,26 @@ without explicit approval and the decision is under review.
 - **Decision.** macro-F1 (primary), weighted-F1 and per-class report alongside. Imbalance ≈ 15× (`notebooks/01_eda.ipynb` §3).
 - **Who.** Owner (task brief).
 
-## D6 — Training subsample for the transformer: 60,000 rows
+## D6 — Training subsample for the transformer: 60,000 rows (**open until phase 4**)
 - **Context.** Fine-tuning on the full 290,908 rows is slow on a single RTX 3060.
 - **Decision.** Stratified subsample of train, saved as `data/processed/train_subsample_ids.csv`.
-- **Who.** **Agent proposal; not explicitly approved** (the size was part of a question that was answered with "Yes, phase 3"). To be confirmed before phase 4.
+- **Who.** Agent proposed the size. **Owner decided (2026-11-18): postpone until phase 4.** The size will be chosen after measuring fine-tuning speed and a learning curve on TF-IDF + LinearSVC (30k / 60k / 120k / full train). So far no model has used the subsample: stages 1, tuning and the saved models all use the full train split (290,908 rows).
 - **Caveats.** No experiment shows how much accuracy is lost versus the full train set.
 
 ## D7 — TF-IDF baseline configuration
 - **Decision.** Word 1–2-grams, 300k features, `sublinear_tf`, `class_weight='balanced'`, C chosen on val from {0.5, 2, 8} → C=8.
-- **Who.** **Agent, not approved.**
-- **Caveats.** The best C is at the edge of the grid, so the baseline may be under-tuned; the TF-IDF vs embeddings vs transformer comparison could be affected. Open: extend the grid.
+- **Who.** Agent proposed it. **Owner decided (2026-11-18): closed, superseded by D14.**
+- **Outcome.** Tuning (D14) confirmed the suspicion: the best LogReg `C` is ≈ 14, above the old grid; the gain over the baseline is small (0.815 → 0.8191 val macro-F1).
 
-## D8 — Embedding model for the embedding baseline: `bge-small-en-v1.5` (**under review**)
+## D8 — Embedding model for the embedding baseline: `bge-small-en-v1.5` (accepted)
 - **Context.** Candidates: `BAAI/bge-small-en-v1.5` (512 tokens) and `sentence-transformers/all-MiniLM-L6-v2` (256 tokens).
 - **Data.** `notebooks/02_embedding_model_selection.ipynb` (10 seeds + paired bootstrap, train/val only):
   bge-small@512 macro-F1 0.735 vs MiniLM@512 0.709 vs MiniLM@256 0.705 (mini-samples of 6,000 train texts).
   bge vs MiniLM@512: +2.6 pp, 10/10 seeds, CIs exclude zero. MiniLM@512 vs @256: +0.4 pp, **within noise**.
 - **Decision.** The agent ran the full embedding baseline (`src/train_embeddings.py`, val macro-F1 0.759) with bge-small **before** the notebook existed and without approval.
-- **Who.** **Agent, without approval — under review.** The owner decides after reading notebook 02.
-- **Caveats.** Mini-sample evidence only; the ranking at full scale is not verified; frozen embeddings + LR stay below TF-IDF (0.815), so the choice does not affect the best model.
+- **Who.** Agent chose it without approval. **Owner decided (2026-11-18): accept bge-small.**
+- **Full-scale check.** In notebook 03 (full train, one run per cell) bge-small@512 beats MiniLM@512 with all four classifiers by +0.9…+1.7 pp (CIs exclude zero); smaller than the pilot's 2.6 pp, same direction.
+- **Caveats.** One run per cell; frozen embeddings + LR stay below TF-IDF (0.815), so the choice does not affect the best model.
 
 ## D9 — Test split protection
 - **Decision.** `load_split("test")` raises `PermissionError` unless `allow_test=True`; only `src/evaluate.py` (final evaluation, run once) may pass it.
