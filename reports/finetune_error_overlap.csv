@@ -1,0 +1,5 @@
+,share of val
+both correct,0.8265867341326587
+only DistilBERT correct,0.038664613353866464
+only LinearSVC correct,0.04075459245407546
+both wrong,0.0939940600593994
