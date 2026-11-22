@@ -40,11 +40,11 @@ without explicit approval and the decision is under review.
 - **Decision.** macro-F1 (primary), weighted-F1 and per-class report alongside. Imbalance ≈ 15× (`notebooks/01_eda.ipynb` §3).
 - **Who.** Owner (task brief).
 
-## D6 — Training subsample for the transformer: 60,000 rows (**open until phase 4**)
+## D6 — Training subsample for the transformer: 60,000 rows (**closed: full train used, see D18**)
 - **Context.** Fine-tuning on the full 290,908 rows is slow on a single RTX 3060.
 - **Decision.** Stratified subsample of train, saved as `data/processed/train_subsample_ids.csv`.
 - **Who.** Agent proposed the size. **Owner decided (2026-11-18): postpone until phase 4.** The size will be chosen after measuring fine-tuning speed and a learning curve on TF-IDF + LinearSVC (30k / 60k / 120k / full train). So far no model has used the subsample: stages 1, tuning and the saved models all use the full train split (290,908 rows).
-- **Caveats.** No experiment shows how much accuracy is lost versus the full train set.
+- **Closed (owner, phase 4).** After the speed benchmark the owner chose the full train split; the subsample was never used. No learning-curve experiment was run, so the accuracy lost by subsampling stays unmeasured.
 
 ## D7 — TF-IDF baseline configuration
 - **Decision.** Word 1–2-grams, 300k features, `sublinear_tf`, `class_weight='balanced'`, C chosen on val from {0.5, 2, 8} → C=8.
@@ -130,3 +130,11 @@ Written because the structure changed several times on the owner's feedback and 
 - **Result.** About 23 % of errors are Credit reporting ↔ Debt collection (partly label ambiguity); weakest classes *Payday…* (F1 0.615) and *Vehicle loan* (0.768, precision-limited); short texts are hardest (F1 0.755 vs 0.851 for long); the model leans on company / brand names (the effect size is unknown, see D4).
 - **Caveats.** One model, one split, validation only; slice comparisons are descriptive and unpaired; no manual relabelling.
 
+
+## D18 — Fine-tuning DistilBERT — [notebook 06](../notebooks/06_finetuning.ipynb)
+- **Context.** Phase 4: does a fine-tuned transformer beat the best classical model (TF-IDF + LinearSVC, val macro-F1 0.8275)?
+- **Decision.**
+  - *Owner:* model `distilbert-base-uncased` (not DeBERTa-v3-small); measure speed first; full train split (closes D6); `max_length` 512; 3 epochs; run immediately inside a visible new notebook; TF-IDF + LinearSVC is the only classical competitor from now on.
+  - *Agent, not individually approved:* AdamW, lr 5e-5, weight decay 0.01, batch 32, 6 % warm-up with linear decay, gradient clipping 1.0, fp16 autocast, class-weighted cross-entropy (same `balanced` rule), seed 42, best epoch by val macro-F1, hypotheses H1-H3, slices and paired bootstrap. The owner accepted the remaining parameters as proposed.
+- **Result (val only, one run).** Macro-F1 0.8266 [0.8211, 0.8317] vs 0.8275 for LinearSVC; paired difference −0.09 pp, CI [−0.59, +0.40]: **within noise**. H1 fails, H2 not supported (Payday +1.55 pp, Vehicle −1.62 pp, no per-class CIs), H3 holds. The errors only partly overlap (both wrong 9.4 %).
+- **Caveats.** One seed; hyperparameters not tuned (LinearSVC had 119 Optuna trials); 12 % of texts truncated; epoch chosen on val; CUDA out-of-memory warnings appeared in the log, the run finished normally. Training took about 2.7 h on one RTX 3060 versus about 85 s for the LinearSVC fit.

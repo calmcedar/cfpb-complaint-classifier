@@ -25,7 +25,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 3c | Hyper-parameter tuning (Optuna) of the three shortlisted combinations, [notebook 04](notebooks/04_hyperparameter_tuning.ipynb) | ✅ |
 | 3c+ | Tuned models rebuilt and saved as pipelines, [notebook 04b](notebooks/04b_reproduce_final_models.ipynb) | ✅ |
 | 3d | Error analysis of the best classical model, [notebook 05](notebooks/05_error_analysis.ipynb) | ✅ |
-| 4 | Fine-tuning a transformer | ⏳ |
+| 4 | Fine-tuning DistilBERT, [notebook 06](notebooks/06_finetuning.ipynb) | ✅ |
 | 5 | LLM zero/few-shot | ⏳ |
 | 6 | Final evaluation: bootstrap CIs, McNemar test, error analysis (test split, once) | ⏳ |
 | 7 | FastAPI service + Docker | ⏳ |
@@ -158,14 +158,30 @@ Tuned TF-IDF + LinearSVC on val (4,824 errors out of 36,364). Tables: `reports/e
 ![per-class F1](reports/figures/error_f1_per_class.png)
 ![confusion matrix](reports/figures/error_confusion.png)
 
+### Fine-tuning DistilBERT ([notebook 06](notebooks/06_finetuning.ipynb), D18)
+
+Full train split, `max_length` 512, 3 epochs, one run (seed 42), val only. Tables: `reports/finetune_*.csv`.
+
+| Model | val macro-F1 [95 % CI] | accuracy |
+|---|---|---|
+| DistilBERT (epoch 3) | 0.8266 [0.8211, 0.8317] | 0.865 |
+| TF-IDF + LinearSVC | 0.8275 [0.8219, 0.8327] | 0.867 |
+
+- Paired difference −0.09 pp, CI [−0.59, +0.40]: **within noise**. The fine-tuned transformer does not beat the tuned linear model here, at ≈ 2.7 h of GPU training against ≈ 85 s.
+- Per class the picture is mixed (Payday +1.55 pp, Vehicle loan −1.62 pp; no per-class CIs). Short complaints stay hardest for both (0.752 vs 0.755).
+- The two models err differently (only DistilBERT right 3.9 %, only LinearSVC right 4.1 %); an ensemble was not tested.
+- Limits: one seed, untuned hyperparameters, 12 % of texts truncated.
+
+![training curves](reports/figures/finetune_curves.png)
+
 ## Repository layout
 
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, common.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
 models/            best_params.json, metadata JSON of saved models (the .pkl files are local only)
 tests/             pytest: test-split guard, metric parity, TF-IDF equivalence
