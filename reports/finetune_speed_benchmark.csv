@@ -1,0 +1,4 @@
+max_length,share_truncated_%,mean_tokens,train_texts_per_s,infer_texts_per_s,peak_gpu_gb,tokenise_s_per_3200,hours_per_epoch_full_train,hours_3_epochs_full_train
+256,34.3,170.4,199.8,796.9,2.94,0.3,0.4,1.2
+384,18.8,202.8,133.7,524.5,3.81,0.2,0.6,1.8
+512,12.0,222.0,96.0,374.9,4.71,0.2,0.84,2.52

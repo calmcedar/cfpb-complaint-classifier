@@ -24,3 +24,5 @@ data/processed/*.log
 # tuning caches and Optuna journals
 data/processed/tuning_preds/
 data/processed/*.journal
+data/processed/finetune/
+models/distilbert_complaints/
