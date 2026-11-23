@@ -1,0 +1,20 @@
+{
+  "combination": "DistilBERT fine-tuned",
+  "base_model": "distilbert-base-uncased",
+  "weights_local_path": "models/distilbert_complaints/ (model.safetensors, 257 MB, gitignored)",
+  "trained_by": "src/finetune.py, notebook 06",
+  "decision": "D18",
+  "hyperparameters": {
+    "epochs": 3, "max_length": 512, "batch_size": 32, "lr": 5e-05, "weight_decay": 0.01,
+    "warmup_fraction": 0.06, "grad_clip": 1.0, "fp16_autocast": true, "class_weights": "balanced", "seed": 42
+  },
+  "n_train": 290908,
+  "best_epoch": 3,
+  "val": {"macro_f1": 0.8266033635236726, "weighted_f1": 0.8664899648952609, "accuracy": 0.8652513474865251, "loss": 0.4266195297241211},
+  "val_macro_f1_by_epoch": {"1": 0.7897034745169758, "2": 0.8232081584407855, "3": 0.8266033635236726},
+  "epoch_3_train_time_s": 2974.8,
+  "train_time_note": "elapsed_s of the last logged step of epoch 3 (about 50 min per epoch); the whole run took about 2.7 h including evaluation, not measured exactly",
+  "libraries": {"python": "3.11.9", "torch": "2.14.1+cu126", "transformers": "5.23.0"},
+  "hardware": "RTX 3060 12 GB",
+  "note": "Weights are not in git; rebuild with `python src/finetune.py` (resumable)."
+}
