@@ -1,0 +1,5 @@
+model,mode,mean_input_tokens,est_cost_usd_batch_no_cache
+claude-haiku-5-5,zero,513.1,0.15
+claude-haiku-5-5,few,2238.1,0.58
+claude-sonnet-5-5,zero,513.1,2.94
+claude-sonnet-5-5,few,2238.1,11.57

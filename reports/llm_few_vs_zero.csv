@@ -1,0 +1,2 @@
+model,n,"few - zero, pp",CI,verdict
+claude-haiku-5-5,5000,0.43734202169646297,"[-0.55, +1.35]",within noise
