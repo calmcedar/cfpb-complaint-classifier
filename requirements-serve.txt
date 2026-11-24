@@ -1,0 +1,10 @@
+# Minimal runtime dependencies of the service (no torch, no mlflow). scikit-learn is pinned to the version the model was saved with.
+fastapi==0.163.1
+starlette==1.10.0
+pydantic==2.14.3
+pydantic_core==2.50.4
+uvicorn==0.54.0
+scikit-learn==1.9.1
+scipy==1.17.1
+numpy==2.4.6
+joblib==1.6.0

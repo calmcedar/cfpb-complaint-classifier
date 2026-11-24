@@ -1,0 +1,6 @@
+# Send only what the image needs to the build context
+*
+!requirements-serve.txt
+!src/api.py
+!models/tfidf_linearsvc.pkl
+!models/tfidf_linearsvc.json

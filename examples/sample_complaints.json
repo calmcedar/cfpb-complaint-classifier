@@ -1,0 +1,23 @@
+{
+  "_note": "SYNTHETIC complaints written for demos and API tests. Not real CFPB data and NOT for evaluating the model; 'intended_class' is the class the text was written for.",
+  "examples": [
+    {"intended_class": "Checking or savings account", "text": "My checking account was frozen for two weeks after a deposit of a check from my employer. The bank refused to explain why and I could not pay my rent. I called XXXX times and nobody could release my money."},
+    {"intended_class": "Checking or savings account", "text": "I was charged an overdraft fee of $35 even though my savings account was linked and had enough money. The branch said nothing can be done and would not refund the fee."},
+    {"intended_class": "Credit card or prepaid card", "text": "I see a charge on my credit card for XXXX that I never made. I reported it as fraud a month ago and the card issuer still has not removed the charge or sent me a new card."},
+    {"intended_class": "Credit card or prepaid card", "text": "My prepaid card was declined at the store and the balance showed zero. Customer service said the funds were never loaded, but I have the receipt of the reload."},
+    {"intended_class": "Credit reporting, credit repair services, or other personal consumer reports", "text": "There is an account on my credit report that does not belong to me. I disputed it with the credit bureau twice and they keep saying it was verified without sending any proof."},
+    {"intended_class": "Credit reporting, credit repair services, or other personal consumer reports", "text": "A credit repair company took $400 from me to remove negative items from my report and did nothing. My credit score did not change and they stopped answering my emails."},
+    {"intended_class": "Debt collection", "text": "A collection agency calls me every day at work about a debt I do not recognize. I asked them in writing to validate the debt and they sent nothing, they only keep threatening to sue."},
+    {"intended_class": "Debt collection", "text": "I received a letter from a debt collector saying I owe money on a medical bill that I already paid. They refuse to stop contacting my family."},
+    {"intended_class": "Money transfer, virtual currency, or money service", "text": "I sent $800 to my sister abroad through a money transfer app. The money never arrived, the app says the transfer was completed and refuses to refund it."},
+    {"intended_class": "Money transfer, virtual currency, or money service", "text": "My account on a virtual currency exchange was locked and I cannot withdraw my funds. Support gives automatic answers and asks for the same documents again and again."},
+    {"intended_class": "Mortgage", "text": "My mortgage servicer increased my monthly payment because of the escrow account and did not explain the calculation. They also lost the payment I sent last month and charged me a late fee."},
+    {"intended_class": "Mortgage", "text": "I applied for a loan modification on my home loan XXXX months ago. The lender keeps asking for the same paperwork and meanwhile started the foreclosure process."},
+    {"intended_class": "Payday loan, title loan, or personal loan", "text": "I took a $500 payday loan and the lender withdrew the payment twice from my bank account. The interest rate is more than 400 percent and they will not give me a payment plan."},
+    {"intended_class": "Payday loan, title loan, or personal loan", "text": "I got a personal loan online and the company took an origination fee that was not in the contract. When I asked about it they stopped taking my calls."},
+    {"intended_class": "Student loan", "text": "My student loan servicer does not apply my payments to the principal and my balance keeps growing. I also asked for an income driven repayment plan and they never answered."},
+    {"intended_class": "Student loan", "text": "I was told my federal student loans would be forgiven after ten years of payments, but the servicer says that many of my payments do not count and gives no explanation."},
+    {"intended_class": "Vehicle loan or lease", "text": "The dealer financed my car with a higher interest rate than we agreed on and added a warranty I did not ask for. The lender will not correct the loan contract."},
+    {"intended_class": "Vehicle loan or lease", "text": "At the end of my car lease the company charged me $2,000 for excess wear that was already there when I returned the vehicle. They refuse to show the inspection report."}
+  ]
+}
