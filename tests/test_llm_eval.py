@@ -10,10 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import llm_eval  # noqa: E402
 
 
+CLASSES_FILE = Path(__file__).resolve().parents[1] / "models" / "distilbert_complaints" / "classes.json"
+
+
+@pytest.mark.skipif(not CLASSES_FILE.exists(), reason="the DistilBERT weights folder is local only (gitignored)")
 def test_classes_match_saved_classes():
-    saved = json.loads((Path(__file__).resolve().parents[1] / "models" / "distilbert_complaints" / "classes.json").read_text())
-    if saved:  # weights folder is local only
-        assert sorted(saved) == sorted(llm_eval.CLASSES)
+    assert sorted(json.loads(CLASSES_FILE.read_text())) == sorted(llm_eval.CLASSES)
 
 
 def test_parse_answer_valid_and_invalid():

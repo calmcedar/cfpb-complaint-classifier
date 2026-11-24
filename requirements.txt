@@ -1,0 +1,42 @@
+# Main dependencies with the exact versions the results were produced with (Python 3.11).
+# The complete freeze of the environment (all transitive packages) is in requirements-lock.txt.
+# The service image needs only requirements-serve.txt.
+#
+# PyTorch: this project used torch 2.14.1 built for CUDA 12.6 (GPU for notebooks 03 and 06). Install it first, for example
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126      (GPU)
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu        (CPU only: everything runs, fine-tuning takes far longer)
+torch==2.14.1
+
+# data and classical ML
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+duckdb==2.0.0
+matplotlib==3.11.2
+optuna==5.1.0
+mlflow==3.18.0
+psutil==7.2.2
+
+# embeddings, fine-tuning, LLM
+sentence-transformers==6.3.0
+transformers==5.23.0
+anthropic==2.12.0
+python-dotenv==1.2.4
+
+# data download
+kaggle==2.2.5
+
+# service
+fastapi==0.163.1
+starlette==1.10.0
+pydantic==2.14.3
+uvicorn==0.54.0
+httpx2==2.16.0
+
+# notebooks and tests
+ipykernel==7.4.0
+nbconvert==7.17.2
+nbformat==5.11.1
+pytest==9.2.0
