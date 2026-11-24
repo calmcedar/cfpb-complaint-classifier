@@ -26,7 +26,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 3c+ | Tuned models rebuilt and saved as pipelines, [notebook 04b](notebooks/04b_reproduce_final_models.ipynb) | ✅ |
 | 3d | Error analysis of the best classical model, [notebook 05](notebooks/05_error_analysis.ipynb) | ✅ |
 | 4 | Fine-tuning DistilBERT, [notebook 06](notebooks/06_finetuning.ipynb) | ✅ |
-| 5 | LLM zero/few-shot | ⏳ |
+| 5 | LLM zero/few-shot (Claude Haiku + Sonnet), [notebook 07](notebooks/07_llm_zero_few_shot.ipynb) | ✅ |
 | 6 | Final evaluation: bootstrap CIs, McNemar test, error analysis (test split, once) | ⏳ |
 | 7 | FastAPI service + Docker | ⏳ |
 
@@ -174,14 +174,33 @@ Full train split, `max_length` 512, 3 epochs, one run (seed 42), val only. Table
 
 ![training curves](reports/figures/finetune_curves.png)
 
+### LLM zero/few-shot with Claude ([notebook 07](notebooks/07_llm_zero_few_shot.ipynb), D19)
+
+5,000 stratified val texts, one run per setting, Batch API, answers constrained to the 9 class names; the same texts are scored by the trained models. Tables: `reports/llm_*.csv`.
+
+| Model | val macro-F1 [95 % CI] | vs LinearSVC (paired) | cost per 1,000 texts |
+|---|---|---|---|
+| Claude Haiku 5.5, zero-shot | 0.793 [0.776, 0.808] | −3.3 pp, CI [−4.7, −1.9] (worse) | 0.026 USD |
+| Claude Haiku 5.5, few-shot (1 example per class) | 0.797 [0.781, 0.813] | −2.8 pp, CI [−4.2, −1.6] (worse) | 0.033 USD |
+| Claude Sonnet 5.5, zero-shot | 0.823 [0.807, 0.838] | −0.3 pp, CI [−1.7, +1.0] (within noise) | 0.479 USD |
+| TF-IDF + LinearSVC (same texts) | 0.826 | | no per-call cost |
+| DistilBERT (same texts) | 0.814 | | no per-call cost |
+
+- A large LLM with no training examples **matches** the classifier trained on 290k complaints (within noise) but does not beat it. One example per class does not help Haiku (+0.4 pp, within noise); the model size does (+3 pp).
+- All LLM runs struggle most with Credit reporting ↔ Debt collection (27–32 % of their errors against 25 % for LinearSVC); *Payday…* stays the weakest class.
+- **Trade-off.** At equal quality, Sonnet would cost about 17 USD to score the 36k val texts, while LinearSVC fits in about 85 s on a CPU and scores them at no per-call cost. For this task, with labelled data available, a per-request fee is not justified. An LLM is the better choice when there are no labels, the class list changes often or an explanation is needed; that was not tested here.
+- Limits: one sample and one run per setting, texts cut to 2,000 characters, prompts not tuned, few-shot not run for Sonnet (skipped by decision), prices from a table cached 2026-11-03 and not re-checked, hardware cost of the local models not measured in money.
+
+![per-class F1](reports/figures/llm_per_class.png)
+
 ## Repository layout
 
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, common.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, llm_eval.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb, 07_llm_zero_few_shot.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
 models/            best_params.json, metadata JSON of saved models (the .pkl files are local only)
 tests/             pytest: test-split guard, metric parity, TF-IDF equivalence
