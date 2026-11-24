@@ -191,6 +191,8 @@ Full train split, `max_length` 512, 3 epochs, one run (seed 42), val only. Table
 - **Trade-off.** At equal quality, Sonnet would cost about 17 USD to score the 36k val texts, while LinearSVC fits in about 85 s on a CPU and scores them at no per-call cost. For this task, with labelled data available, a per-request fee is not justified. An LLM is the better choice when there are no labels, the class list changes often or an explanation is needed; that was not tested here.
 - Limits: one sample and one run per setting, texts cut to 2,000 characters, prompts not tuned, few-shot not run for Sonnet (skipped by decision), prices from a table cached 2026-11-03 and not re-checked, hardware cost of the local models not measured in money.
 
+- Reproducibility: `data/processed/llm_cache/` holds the saved model answers (no complaint texts, no keys), so notebook 07 re-runs without an API key and at no cost; new runs need `ANTHROPIC_API_KEY` in `.env`.
+
 ![per-class F1](reports/figures/llm_per_class.png)
 
 ## Repository layout
