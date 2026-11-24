@@ -1,6 +1,6 @@
 """Bootstrap utilities for macro-F1 (reused in the final evaluation phase)."""
 import numpy as np  # fast resampling
-from scipy.stats import rankdata  # ranks for AUC
+from scipy.stats import binomtest, rankdata  # exact test, ranks for AUC
 
 
 def _encode(*arrays):
@@ -88,3 +88,12 @@ def pairwise_bootstrap_macro_f1(y: np.ndarray, preds: dict, k: int, n_boot: int 
         boot[b] = [_macro_f1(y[i], preds[m][i], k) for m in names]
     point = np.array([_macro_f1(y, preds[m], k) for m in names])
     return names, point, boot
+
+
+def mcnemar_exact(correct_a, correct_b) -> dict:
+    """Exact McNemar test on paired correctness: under H0 the texts where exactly one model is right split 50/50 (two-sided binomial)."""
+    a, b = np.asarray(correct_a, dtype=bool), np.asarray(correct_b, dtype=bool)
+    a_only, b_only = int((a & ~b).sum()), int((~a & b).sum())
+    n = a_only + b_only
+    p = 1.0 if n == 0 else float(binomtest(min(a_only, b_only), n, 0.5).pvalue)
+    return {"a_only_correct": a_only, "b_only_correct": b_only, "p_value": p}

@@ -102,19 +102,20 @@ def parse_answer(content: list) -> str | None:
     return None
 
 
-def cache_path(model: str, mode: str):
-    return CACHE / f"{model}_{mode}.jsonl"
+def cache_path(model: str, mode: str, tag: str = ""):
+    """tag separates caches of different samples (for example "_test" in the final evaluation)."""
+    return CACHE / f"{model}_{mode}{tag}.jsonl"
 
 
-def load_cache(model: str, mode: str) -> dict:
-    p = cache_path(model, mode)
+def load_cache(model: str, mode: str, tag: str = "") -> dict:
+    p = cache_path(model, mode, tag)
     if not p.exists():
         return {}
     return {r["complaint_id"]: r for r in (json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x)}
 
 
-def spent(model: str, mode: str) -> float:
-    return sum(r["cost"] for r in load_cache(model, mode).values())
+def spent(model: str, mode: str, tag: str = "") -> float:
+    return sum(r["cost"] for r in load_cache(model, mode, tag).values())
 
 
 def client():
@@ -126,16 +127,16 @@ def client():
     return anthropic.Anthropic()
 
 
-def run(model: str, mode: str, sample: pd.DataFrame, system: str, budget: float = BUDGET_USD, paid: bool = False) -> pd.DataFrame:
+def run(model: str, mode: str, sample: pd.DataFrame, system: str, budget: float = BUDGET_USD, paid: bool = False, tag: str = "") -> pd.DataFrame:
     """Classify the sample, skipping cached rows. Needs paid=True; stops before a chunk when the budget is used up."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    done = load_cache(model, mode)
+    done = load_cache(model, mode, tag)
     todo = sample[~sample.complaint_id.isin(done)]
     if len(todo) and not paid:
         raise RuntimeError(f"{len(todo)} rows are not cached; a paid run needs paid=True")
     cl = client() if len(todo) else None
     for i in range(0, len(todo), CHUNK):
-        if spent(model, mode) >= budget:
+        if spent(model, mode, tag) >= budget:
             print(f"budget {budget} USD reached, stopping with {len(todo) - i} rows left")
             break
         chunk = todo.iloc[i:i + CHUNK]
@@ -143,7 +144,7 @@ def run(model: str, mode: str, sample: pd.DataFrame, system: str, budget: float 
         b = cl.messages.batches.create(requests=reqs)
         while cl.messages.batches.retrieve(b.id).processing_status != "ended":
             time.sleep(30)
-        with cache_path(model, mode).open("a", encoding="utf-8") as f:
+        with cache_path(model, mode, tag).open("a", encoding="utf-8") as f:
             for res in cl.messages.batches.results(b.id):
                 cid = int(res.custom_id[1:])
                 if res.result.type == "succeeded":
@@ -152,14 +153,14 @@ def run(model: str, mode: str, sample: pd.DataFrame, system: str, budget: float 
                 else:
                     rec = {"complaint_id": cid, "pred": None, "usage": {}, "cost": 0.0, "error": res.result.type}
                 f.write(json.dumps(rec) + "\n")
-        print(f"{model} {mode}: {min(i + CHUNK, len(todo))}/{len(todo)} done, spent {spent(model, mode):.3f} USD", flush=True)
-    c = load_cache(model, mode)
+        print(f"{model} {mode}: {min(i + CHUNK, len(todo))}/{len(todo)} done, spent {spent(model, mode, tag):.3f} USD", flush=True)
+    c = load_cache(model, mode, tag)
     return pd.DataFrame([c[i] for i in sample.complaint_id if i in c])
 
 
-def answers(model: str, mode: str, sample: pd.DataFrame) -> pd.DataFrame:
+def answers(model: str, mode: str, sample: pd.DataFrame, tag: str = "") -> pd.DataFrame:
     """Cached answers joined to the sample (no API call, free). Invalid answers get a guaranteed-wrong class so they count as errors."""
-    c = load_cache(model, mode)
+    c = load_cache(model, mode, tag)
     rows = [{"complaint_id": i, "pred_raw": c[i]["pred"], "cost": c[i]["cost"], "out_tokens": c[i]["usage"].get("output_tokens", 0),
              "error": c[i].get("error")} for i in sample.complaint_id if i in c]
     cols = ["complaint_id", "pred_raw", "cost", "out_tokens", "error"]
