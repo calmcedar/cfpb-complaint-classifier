@@ -28,7 +28,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 4 | Fine-tuning DistilBERT, [notebook 06](notebooks/06_finetuning.ipynb) | ✅ |
 | 5 | LLM zero/few-shot (Claude Haiku + Sonnet), [notebook 07](notebooks/07_llm_zero_few_shot.ipynb) | ✅ |
 | 6 | Final evaluation on the test split (once), bootstrap CIs, McNemar, [notebook 08](notebooks/08_final_evaluation.ipynb) | ✅ |
-| 7 | FastAPI service + Docker | ⏳ |
+| 7 | FastAPI service + Docker, trade-offs [notebook 09](notebooks/09_service_latency.ipynb) | API and tests ✅; Docker image **not built or verified yet** |
 
 ## Data
 
@@ -217,14 +217,46 @@ The design was fixed in D20 before the run. The test split was opened once, in `
 ![macro-F1 with CI](reports/figures/final_macro_f1.png)
 ![per-class F1](reports/figures/final_per_class.png)
 
+### Service ([D22](docs/decisions.md), [notebook 09](notebooks/09_service_latency.ipynb))
+
+TF-IDF + LinearSVC behind FastAPI (`src/api.py`): `POST /predict` and `GET /health`, input validated with Pydantic (1 to 20,000 characters, blank text rejected with 422). The text of a complaint is never logged or stored.
+
+```
+pip install -r requirements-serve.txt
+python src/final_models.py                      # creates models/tfidf_linearsvc.pkl (needs the prepared data; the file is not in git)
+uvicorn --app-dir src api:app --port 8000
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" -d '{"text": "A collection agency calls me every day about a debt I do not recognize."}'
+```
+
+The answer holds the predicted product and the top-3 classes with **raw LinearSVC margins** (signed distances to the decision boundaries): they rank the classes, they are not probabilities and are not calibrated.
+`examples/sample_complaints.json` has 18 **synthetic** complaints (two per class) for demos and tests; they are not real data and not an evaluation set.
+
+Docker (CPU inference, non-root user, only scikit-learn and FastAPI in the image): `docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier`. **Not built or verified yet**; the Dockerfile has not been run.
+
+**Trade-offs, measured on one desktop CPU** (300 validation texts, batch size 1, notebook 09; repeated runs differ by a few percent):
+
+| | TF-IDF + LinearSVC | DistilBERT (CPU, fp32) |
+|---|---|---|
+| test macro-F1 (whole test, D20) | 0.821 [0.815, 0.827] | 0.828 [0.823, 0.833] |
+| median / p95 time per request | ≈ 0.5 / 0.9 ms (≈ 1.9 / 2.4 ms through `POST /predict`, in-process) | ≈ 27 / 71 ms |
+| files on disk | 36 MB | 256 MB |
+| memory growth after loading | ≈ 220 MB | ≈ 320 MB |
+| training | ≈ 85 s on a CPU | ≈ 2.7 h on one GPU |
+| image dependencies | scikit-learn | torch + transformers |
+
+The fine-tuned model is 0.7 pp better in macro-F1 on test but needs about 50× the time per request, so LinearSVC is the model of the service.
+Limits of the service: no authentication, rate limiting, monitoring or batching; one model; the length limit is a service setting, not derived from the data; no load test (one machine, one request at a time, no network).
+
+![latency](reports/figures/service_latency.png)
+
 ## Repository layout
 
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, llm_eval.py, evaluate.py, common.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb, 07_llm_zero_few_shot.ipynb, 08_final_evaluation.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, llm_eval.py, evaluate.py, api.py, latency.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb, 07_llm_zero_few_shot.ipynb, 08_final_evaluation.ipynb, 09_service_latency.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
 models/            best_params.json, metadata JSON of saved models (the .pkl files are local only)
 tests/             pytest: test-split guard, metric parity, TF-IDF equivalence
