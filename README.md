@@ -28,7 +28,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 4 | Fine-tuning DistilBERT, [notebook 06](notebooks/06_finetuning.ipynb) | ✅ |
 | 5 | LLM zero/few-shot (Claude Haiku + Sonnet), [notebook 07](notebooks/07_llm_zero_few_shot.ipynb) | ✅ |
 | 6 | Final evaluation on the test split (once), bootstrap CIs, McNemar, [notebook 08](notebooks/08_final_evaluation.ipynb) | ✅ |
-| 7 | FastAPI service + Docker, trade-offs [notebook 09](notebooks/09_service_latency.ipynb) | API and tests ✅; Docker image **not built or verified yet** |
+| 7 | FastAPI service + Docker, trade-offs [notebook 09](notebooks/09_service_latency.ipynb) | ✅ (image built and checked on Windows with Docker Desktop) |
 
 ## Data
 
@@ -231,7 +231,8 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" -d '{"te
 The answer holds the predicted product and the top-3 classes with **raw LinearSVC margins** (signed distances to the decision boundaries): they rank the classes, they are not probabilities and are not calibrated.
 `examples/sample_complaints.json` has 18 **synthetic** complaints (two per class) for demos and tests; they are not real data and not an evaluation set.
 
-Docker (CPU inference, non-root user, only scikit-learn and FastAPI in the image): `docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier`. **Not built or verified yet**; the Dockerfile has not been run.
+Docker (CPU inference, non-root user, only scikit-learn and FastAPI in the image): `docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier`.
+Checked on Windows with Docker Desktop (WSL 2): the image is about 700 MB, the container becomes `healthy`, `GET /health` and `POST /predict` answer over HTTP, blank or missing text gives 422, the log holds no complaint text, and the median time per request over localhost is about 2.2 ms (the tail is noisy on a shared desktop, see notebook 09). Not tested on Linux or in CI, not pushed to a registry.
 
 **Trade-offs, measured on one desktop CPU** (300 validation texts, batch size 1, notebook 09; repeated runs differ by a few percent):
 
@@ -243,6 +244,7 @@ Docker (CPU inference, non-root user, only scikit-learn and FastAPI in the image
 | memory growth after loading | ≈ 220 MB | ≈ 320 MB |
 | training | ≈ 85 s on a CPU | ≈ 2.7 h on one GPU |
 | image dependencies | scikit-learn | torch + transformers |
+| Docker image | ≈ 700 MB (built and run) | not built, not measured |
 
 The fine-tuned model is 0.7 pp better in macro-F1 on test but needs about 50× the time per request, so LinearSVC is the model of the service.
 Limits of the service: no authentication, rate limiting, monitoring or batching; one model; the length limit is a service setting, not derived from the data; no load test (one machine, one request at a time, no network).
