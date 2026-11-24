@@ -27,7 +27,7 @@ candidates are then tuned. The aim is the best model that holds up on unseen dat
 | 3d | Error analysis of the best classical model, [notebook 05](notebooks/05_error_analysis.ipynb) | ✅ |
 | 4 | Fine-tuning DistilBERT, [notebook 06](notebooks/06_finetuning.ipynb) | ✅ |
 | 5 | LLM zero/few-shot (Claude Haiku + Sonnet), [notebook 07](notebooks/07_llm_zero_few_shot.ipynb) | ✅ |
-| 6 | Final evaluation: bootstrap CIs, McNemar test, error analysis (test split, once) | ⏳ |
+| 6 | Final evaluation on the test split (once), bootstrap CIs, McNemar, [notebook 08](notebooks/08_final_evaluation.ipynb) | ✅ |
 | 7 | FastAPI service + Docker | ⏳ |
 
 ## Data
@@ -195,14 +195,36 @@ Full train split, `max_length` 512, 3 epochs, one run (seed 42), val only. Table
 
 ![per-class F1](reports/figures/llm_per_class.png)
 
+### Final evaluation on the test split ([notebook 08](notebooks/08_final_evaluation.ipynb), D20)
+
+The design was fixed in D20 before the run. The test split was opened once, in `src/evaluate.py` (a lock file prevents a second run); the notebook only reads the saved predictions. Tables: `reports/final_*.csv`.
+
+| Model | test macro-F1 [95 % CI] | weighted-F1 | accuracy | texts |
+|---|---|---|---|---|
+| TF-IDF + LinearSVC | 0.821 [0.815, 0.827] | 0.864 | 0.864 | whole test, 36,364 |
+| DistilBERT | 0.828 [0.823, 0.833] | 0.868 | 0.867 | whole test, 36,364 |
+| Claude Sonnet 5.5 zero-shot | 0.8155 [0.794, 0.835] | 0.846 | 0.847 | 3,000-text subsample |
+| Claude Haiku 5.5 few-shot | 0.7987 [0.778, 0.819] | 0.833 | 0.834 | 3,000-text subsample |
+| (same 3,000 texts) LinearSVC / DistilBERT | 0.8046 / 0.8221 | 0.858 / 0.862 | 0.858 / 0.861 | |
+
+- **DistilBERT vs LinearSVC (whole test):** macro-F1 +0.71 pp, CI [+0.25, +1.23] (DistilBERT better by the D20 rule); exact McNemar on correctness p = 0.117 (no accuracy difference). A small effect from one training run. On val they were within noise.
+- **Val → test:** LinearSVC −0.65 pp, DistilBERT +0.14 pp (different texts, indicative only): the selection on val was only slightly optimistic.
+- **Sonnet zero-shot vs the trained models** (same 3,000 texts): macro-F1 +1.1 pp vs LinearSVC (CI [−0.7, +3.0]) and −0.65 pp vs DistilBERT (CI [−2.5, +1.4]), both within noise; by correctness it is below DistilBERT (McNemar p = 0.035, about 0.18 after Bonferroni correction). Haiku few-shot is below DistilBERT (−2.3 pp, CI [−4.1, −0.4]) and below LinearSVC by correctness (p < 0.001).
+- **Per class:** Sonnet is clearly lower on the two largest classes (Credit reporting 0.843 vs 0.88, Debt collection 0.827 vs 0.86); on the small classes the CIs of the 3,000-text subsample are too wide to conclude anything. *Payday…* stays the weakest class for all models (0.60–0.64).
+- **Decision for the service:** LinearSVC stays the primary model (fits in about 85 s on a CPU, needs no GPU); DistilBERT gives a small gain at much higher cost. Sonnet scoring 3,000 texts cost 1.445 USD (about 0.48 USD per 1,000), Haiku few-shot 0.10 USD.
+- Limits: one fit per model (no seed variance), LLM rows on a 3,000-text subsample, no refit on train + val, no error analysis on test by design, prices from a table cached 2026-11-03.
+
+![macro-F1 with CI](reports/figures/final_macro_f1.png)
+![per-class F1](reports/figures/final_per_class.png)
+
 ## Repository layout
 
 ```
 data/raw/          Kaggle CSV (gitignored)
 data/processed/    split ID files (DuckDB file gitignored)
 sql/               target-preparation SQL (EDA SQL is inline in the notebooks, D11)
-src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, llm_eval.py, common.py
-notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb, 07_llm_zero_few_shot.ipynb (logic lives in src/ and sql/)
+src/               load_data.py, prepare_data.py, train_tfidf.py, embedding_pilot.py, train_embeddings.py, stats.py, features.py, classifier_comparison.py, tuning.py, final_models.py, error_analysis.py, finetune.py, llm_eval.py, evaluate.py, common.py
+notebooks/         01_eda.ipynb, 02_embedding_model_selection.ipynb, 03_classifier_grid.ipynb, 04_hyperparameter_tuning.ipynb, 04b_reproduce_final_models.ipynb, 05_error_analysis.ipynb, 06_finetuning.ipynb, 07_llm_zero_few_shot.ipynb, 08_final_evaluation.ipynb (logic lives in src/ and sql/)
 docs/              decisions.md (decision log)
 models/            best_params.json, metadata JSON of saved models (the .pkl files are local only)
 tests/             pytest: test-split guard, metric parity, TF-IDF equivalence
