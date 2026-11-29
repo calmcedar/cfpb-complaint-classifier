@@ -136,14 +136,11 @@ def main():
         export_best_params()
     params = json.loads(PARAMS_PATH.read_text(encoding="utf-8"))
     train, val = load_split("train"), load_split("val")
-    rows = []
     for name in a.only or COMBOS:
-        m = train_and_save(name, params[name], train, val)
-        rows.append({"model": name, "combination": m["combination"], "val_macro_f1": m["val"]["macro_f1"],
-                     "tuning_val_macro_f1": m["tuning_val_macro_f1"], "gap_macro_f1": m["gap_macro_f1"],
-                     "fit_s": m["fit_s"], "pkl_mb": m["pkl_mb"]})
-        print(rows[-1], flush=True)
-    pd.DataFrame(rows).to_csv(REPORTS / "saved_models.csv", index=False)
+        m = train_and_save(name, params[name], train, val)  # metrics go to models/<name>.json; reports/ is written by notebook 04b
+        print({"model": name, "combination": m["combination"], "val_macro_f1": m["val"]["macro_f1"],
+               "tuning_val_macro_f1": m["tuning_val_macro_f1"], "gap_macro_f1": m["gap_macro_f1"],
+               "fit_s": m["fit_s"], "pkl_mb": m["pkl_mb"]}, flush=True)
 
 
 if __name__ == "__main__":

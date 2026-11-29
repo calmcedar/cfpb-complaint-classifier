@@ -158,9 +158,9 @@ Full train split, `max_length` 512, 3 epochs, one run (seed 42), val only. Table
 | TF-IDF + LinearSVC (same texts) | 0.826 | | no per-call cost |
 | DistilBERT (same texts) | 0.814 | | no per-call cost |
 
-- A large LLM with no training examples **matches** the classifier trained on 290k complaints (within noise) but does not beat it. One example per class does not help Haiku (+0.4 pp, within noise); the model size does (+3 pp).
+- A large LLM with no training examples shows **no significant difference** from the classifier trained on 290k complaints (within noise; this does not show they are equal). One example per class does not help Haiku (+0.4 pp, within noise); the model size does (+3 pp).
 - All LLM runs struggle most with Credit reporting ↔ Debt collection (27–32 % of their errors against 25 % for LinearSVC); *Payday…* stays the weakest class.
-- **Trade-off.** At equal quality, Sonnet would cost about 17 USD to score the 36k val texts, while LinearSVC fits in about 85 s on a CPU and scores them at no per-call cost. For this task, with labelled data available, a per-request fee is not justified. An LLM is the better choice when there are no labels, the class list changes often or an explanation is needed; that was not tested here.
+- **Trade-off.** With no significant quality difference, Sonnet would cost about 17 USD to score the 36k val texts, while LinearSVC fits in about 85 s on a CPU and scores them at no per-call cost. For this task, with labelled data available, a per-request fee is not justified. An LLM is the better choice when there are no labels, the class list changes often or an explanation is needed; that was not tested here.
 - Limits: one sample and one run per setting, texts cut to 2,000 characters, prompts not tuned, few-shot not run for Sonnet (skipped by decision), prices from a table cached 2026-11-03 and not re-checked, hardware cost of the local models not measured in money.
 
 - Reproducibility: `data/processed/llm_cache/` holds the saved model answers (no complaint texts, no keys), so notebook 07 re-runs without an API key and at no cost; new runs need `ANTHROPIC_API_KEY` in `.env`.

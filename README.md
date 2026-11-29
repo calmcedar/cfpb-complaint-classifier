@@ -19,7 +19,7 @@ Test split (36,364 complaints, opened once, [notebook 08](notebooks/08_final_eva
 | Claude Haiku 5.5, few-shot | 0.7987 [0.778, 0.819] | 0.834 | 3,000-text subsample |
 
 - **A tuned linear model is the serious baseline.** DistilBERT is better by 0.7 pp macro-F1 (paired CI [+0.25, +1.23]) but not in accuracy (McNemar p = 0.117), at about 50× the time per request, 7× the disk and a GPU for training (≈ 2.7 h against ≈ 85 s for LinearSVC).
-- **An LLM without any training example matches the trained models in macro-F1 (Sonnet, within noise) but not in accuracy**, and costs about 0.48 USD per 1,000 complaints against no per-call cost; with 290k labelled complaints a per-request fee is not justified.
+- **An LLM without any training example shows no significant macro-F1 difference from the trained models** (Sonnet, 3,000 texts; this does not show they are equal). Its accuracy on the same texts is lower (McNemar p = 0.035 against DistilBERT, 0.082 against LinearSVC; neither holds after correction for multiple comparisons). It costs about 0.48 USD per 1,000 complaints against no per-call cost; with 290k labelled complaints a per-request fee is not justified.
 - **The service** ([`src/api.py`](src/api.py), Docker image checked on Windows with Docker Desktop): `POST /predict`, `GET /health`, median ≈ 2 ms per request on a desktop CPU.
 - **What the numbers do not say** ([notebook 10](notebooks/10_leakage_check.ipynb), D23). The split is random after removing duplicate texts. For complaints about **companies absent from the training data** the macro-F1 of LinearSVC was clearly lower (0.70–0.73, on hold-outs with a very different class mix, so not a clean estimate), and on the **latest 10 % of the complaints** 0.79 against 0.82. The company name alone predicts the product with macro-F1 0.71. The test numbers are fair for the same companies and the same period, not for new companies or the future.
 
@@ -49,21 +49,22 @@ Comparisons carry uncertainty; differences inside the noise are called "within n
 
 ## Run the service
 
+The model file `models/tfidf_linearsvc.pkl` is not in git, so it has to be trained once: do steps 1–2 of [Reproduce the experiments](#reproduce-the-experiments) (full `requirements.txt` and the data), then:
+
 ```bash
-pip install -r requirements-serve.txt
-python src/final_models.py        # creates models/tfidf_linearsvc.pkl (needs the prepared data, see below); the file is not in git
+python src/final_models.py --only tfidf_linearsvc   # fit takes about 85 s plus loading the data
 uvicorn --app-dir src api:app --port 8000
 curl -X POST localhost:8000/predict -H "Content-Type: application/json" -d '{"text": "A collection agency calls me every day about a debt I do not recognize."}'
 ```
 
 The answer holds the predicted product and the top-3 classes with **raw LinearSVC margins** (they rank the classes, they are not probabilities). Docker:
-`docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier` (the model file must exist first). The text of a complaint is never logged.
+`docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier` (the model file must exist first; the image installs only `requirements-serve.txt`). The text of a complaint is never logged.
 `examples/sample_complaints.json` has 18 synthetic complaints for demos and tests (not real data, not an evaluation set). Limits: no authentication, rate limiting, monitoring or batching; the Docker image is not tested on Linux or in CI.
 
 ## Reproduce the experiments
 
 Python 3.11. Install PyTorch first (see the header of `requirements.txt`), then `pip install -r requirements.txt`; `requirements-lock.txt` is the complete freeze.
-Copy `.env.example` to `.env`: the Kaggle token is needed to download the data; the Anthropic key only for **new** LLM runs (the saved answers are committed, so notebooks 07 and 08 re-run without a key and at no cost).
+To download the data, set the Kaggle token in the shell (`KAGGLE_API_TOKEN`; the `kaggle` command does not read `.env`). An Anthropic key in `.env` (see `.env.example`) is needed only for **new** LLM runs: the saved answers are committed, so notebooks 07 and 08 re-run without a key and at no cost.
 
 | Step | Command / notebook | Produces | Cost |
 |---|---|---|---|
