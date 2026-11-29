@@ -41,6 +41,12 @@ Test split (36,364 complaints, opened once, [notebook 08](notebooks/08_final_eva
 [`docs/decisions.md`](docs/decisions.md) records, for each decision, the options, the evidence, who decided and the caveats, including which parameters the agent chose without individual approval.
 Comparisons carry uncertainty; differences inside the noise are called "within noise"; what was not checked is marked as such.
 
+## Evaluation methodology
+
+- **Hold-out evaluation, not an online experiment.** Models are compared offline on fixed splits (train / validation / test, seed 42). Choices (features, tuning, model) are made on validation only; the test split is opened once, in [`src/evaluate.py`](src/evaluate.py), with a guard in code and a lock file. No model sees live traffic, so this is **not an A/B test**.
+- **Uncertainty on every number.** 95 % percentile bootstrap CIs (1,000 resamples) for macro-F1; for two models on the same texts, a paired bootstrap of the difference and an exact McNemar test on accuracy. A difference whose CI contains 0 is called "within noise".
+- **Known limits.** One seed and one fine-tuning run; the LLM comparison uses a 3,000-text subsample, so its CIs are wider; the random split flatters the model for new companies and later periods (see above and D23).
+
 ## Run the service
 
 ```bash
