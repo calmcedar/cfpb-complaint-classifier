@@ -58,7 +58,7 @@ curl -X POST localhost:8000/predict -H "Content-Type: application/json" -d '{"te
 
 The answer holds the predicted product and the top-3 classes with **raw LinearSVC margins** (they rank the classes, they are not probabilities). Docker:
 `docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier` (the model file must exist first). The text of a complaint is never logged.
-`examples/sample_complaints.json` has 18 synthetic complaints for demos and tests (not real data, not an evaluation set). Limits: no authentication, rate limiting, monitoring or batching; not tested on Linux or in CI.
+`examples/sample_complaints.json` has 18 synthetic complaints for demos and tests (not real data, not an evaluation set). Limits: no authentication, rate limiting, monitoring or batching; the Docker image is not tested on Linux or in CI.
 
 ## Reproduce the experiments
 

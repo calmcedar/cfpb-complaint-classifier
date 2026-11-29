@@ -34,7 +34,7 @@ without explicit approval and the decision is under review.
 - **Options.** (a) random stratified 80/10/10; (b) time-based (train up to 2018, test 2018–2019).
 - **Decision.** (a), seed 42; train 290,908 / val 36,364 / test 36,364; IDs saved in `data/processed/*_ids.csv` and reused by all models.
 - **Who.** Owner (accepted the agent's proposal).
-- **Caveats.** A random split is optimistic compared with a time-based one (same companies/templates on both sides). Option (b) was not run, so the size of the optimism is **unknown**.
+- **Caveats.** A random split is optimistic compared with a time-based one (same companies/templates on both sides). Option (b) was not run, so the size of the optimism is **unknown**. Measured later for TF-IDF + LinearSVC only (D23).
 
 ## D5 — Primary metric
 - **Decision.** macro-F1 (primary), weighted-F1 and per-class report alongside. Imbalance ≈ 15× (`notebooks/01_eda.ipynb` §3).
@@ -70,7 +70,7 @@ without explicit approval and the decision is under review.
 
 ## D10 — Environment and tooling
 - **Decision.** Windows 11 + RTX 3060: PyTorch CUDA 12.6 build (not MPS as in the original brief); MLflow with a local SQLite backend (`mlflow.db`) and artifacts in `mlruns/`.
-- **Who.** Hardware/OS: owner (stated in chat). MLflow SQLite backend: **agent, not approved** (minor; the file-store backend was not compared).
+- **Who.** Hardware/OS: owner (stated in chat). MLflow SQLite backend: agent, not approved at the time; **accepted by the owner (2026-11-29)** (minor; the file-store backend was not compared).
 
 ## D11 — Where exploratory SQL lives
 - **Context.** EDA queries existed twice: `sql/eda.sql` (run by `src/run_sql.py`) and `src/eda_queries.py` (called by notebook 01). Duplication, and the notebook did not show the SQL it relied on.
@@ -85,13 +85,13 @@ without explicit approval and the decision is under review.
 - **Options / design.** Feature sets: TF-IDF, TF-IDF+SVD256, bge-small@512, MiniLM@512, MiniLM@256; classifiers: LogReg, LinearSVC, RandomForest, HistGradientBoosting (+ classic GB on a 30k subsample). Defaults with `class_weight='balanced'`.
 - **Data.** 22 cells, validation only. Best: TF-IDF + LinearSVC 0.823, TF-IDF + LogReg 0.806; best embedding combination 0.775; RandomForest overfits most (gap ≈ 0.25). Details and limitations in the notebook.
 - **Decision.** Design: owner (feature sets incl. SVD for trees, 30k sample for classic GB, balanced weights, metrics incl. ROC-AUC/log-loss/recall, recall informational only). Per-cell 15-minute time budget that switches a cell to a subsample: agent's, delegated by the owner; in the run no cell exceeded it, all main cells used full train.
-  **Selection of candidates for tuning: pending the owner's decision** (the agent proposed four combinations in the notebook).
+  Selection of candidates for tuning (the agent proposed four combinations in the notebook): **closed in D14**, the owner chose TF-IDF + LinearSVC, TF-IDF + LogReg and bge-small@512 + LinearSVC.
 - **Caveats.** One seed per cell; defaults are not tuned (the ranking of tuned models may differ); trees saw only dense 256–384-dim features.
 
 ## D13 — Notebook numbering
 - Notebooks are numbered in order of work: 01 EDA, 02 embedding pilot, 03 classifier grid. A separate "baseline comparison" notebook is dropped: it is covered by two cells of 03.
-- **Revised with D14:** 04 = hyper-parameter tuning (Optuna), 05 = error analysis (was the other way round). The original numbering was agreed by the owner; the swap follows the owner's change of plan (D14) and was **not explicitly confirmed**.
-- **Who.** Owner (original numbering, agreed after the agent proposed it); agent (the 04/05 swap, not explicitly confirmed).
+- **Revised with D14:** 04 = hyper-parameter tuning (Optuna), 05 = error analysis (was the other way round). The original numbering was agreed by the owner; the swap follows the owner's change of plan (D14) and was **confirmed by the owner (2026-11-29)**.
+- **Who.** Owner (original numbering, agreed after the agent proposed it); agent (the 04/05 swap, confirmed by the owner on 2026-11-29).
 
 ## D14 — Hyper-parameter tuning with Optuna — [notebook 04](../notebooks/04_hyperparameter_tuning.ipynb)
 - **Context.** After stage 1 (D12) the owner asked for the best candidates to be tuned. The agent first proposed a manual-sweep stage (5 combinations, 3 values per parameter) before Optuna; the owner reshaped the plan in conversation.
@@ -100,7 +100,7 @@ without explicit approval and the decision is under review.
   - *Owner:* the three combinations (the two best by validation macro-F1 and the one with the lowest overfit among the five proposed: TF-IDF + LinearSVC, TF-IDF + LogReg, bge-small@512 + LinearSVC); Optuna without a manual stage; objective = validation macro-F1; include the TF-IDF parameters; **convergence rule**: extend a study when its best trial was found in the last 20 % of the trials.
   - *Agent, within the owner's permission to add trials and parameters for an unattended run, not individually approved:* trial counts (first batch 80 / 80 / 30, extension step 40 / 40 / 15, cap 160 / 160 / 60); search ranges (LinearSVC `C` 0.03–1 for TF-IDF and 0.1–4 for bge; LogReg `C` 1–32; `loss`; TF-IDF `max_features`, `min_df`, `max_df`, n-gram range, `sublinear_tf`); TPE sampler; two worker processes per TF-IDF study because memory (≈ 18 GB free) is the limit; a 7-hour wall-clock budget; building TF-IDF variants as column selections of one count matrix (tested to equal `TfidfVectorizer`).
 - **Caveats.** The best of N trials is picked on validation, so its validation score is optimistically biased (the more trials, the more); the CI in the notebook covers only validation-set sampling. Parallel TPE is not bit-reproducible. Fit times are measured with parallel workers running. The first launch of the run was discarded and restarted from scratch after the agent deleted its log files while it was running; nothing from that launch is used.
-- **Outcome (agent's analysis, owner has not reviewed).** 119 / 83 / 33 completed trials. Tuned val macro-F1: TF-IDF + LinearSVC 0.8275 (+0.42 pp over default, paired CI [+0.19, +0.64]), TF-IDF + LogReg 0.8191 (+1.29 pp, but the train − val gap doubled to 0.163), bge-small + LinearSVC 0.7748 (within noise). TF-IDF + LinearSVC is the best classical candidate for the final comparison. Details and limitations: notebook 04.
+- **Outcome (agent's analysis; reviewed by the owner on 2026-11-29).** 119 / 83 / 33 completed trials. Tuned val macro-F1: TF-IDF + LinearSVC 0.8275 (+0.42 pp over default, paired CI [+0.19, +0.64]), TF-IDF + LogReg 0.8191 (+1.29 pp, but the train − val gap doubled to 0.163), bge-small + LinearSVC 0.7748 (within noise). TF-IDF + LinearSVC is the best classical candidate for the final comparison. Details and limitations: notebook 04.
 - **Process incident.** The first 80 / 80 / 30 trials triggered no extension. Re-executing the notebook later added two extra trials per study (`optimize()` starts one trial per worker even when the target is reached); one gave a new svm best (trial 82), which triggered the 20 % rule and extended the svm study to 120. This was not intended, but the rule is the owner's and applied as designed; the other two studies kept 2 surplus trials. A guard in `_worker` now prevents re-runs from adding trials; two unfinished trials were marked FAIL.
 
 ## D15 — Changes to the project structure, driven by the owner (from the conversation)
@@ -119,7 +119,7 @@ Written because the structure changed several times on the owner's feedback and 
   - *Owner:* fit on the train split only; one `Pipeline` per combination on the full train set; `.pkl` files stay local (gitignored), parameters and metrics as JSON in git (`models/`); a notebook that rebuilds everything; name `04b`.
   - *Agent, not individually approved:* `joblib` with compression; the bge-small pipeline stores only the classifier plus the encoder id (`SentenceEncoder` step, weights not pickled); standard `TfidfVectorizer` instead of the count-matrix trick of notebook 04; threshold 0.01 pp for "reproduced"; `best_params.json` exported from `reports/tuning_trials.csv`.
 - **Result.** SVC and bge-small reproduce the tuning numbers exactly; LogReg differs by −0.055 pp (probably non-convergence at `max_iter=300` amplifying tiny float differences; not tested), which is within noise but above the stated threshold, so it is reported as not exactly reproduced.
-- **Deferred by the owner.** Removing the double encoding of train texts for bge-small (reuse the cached embeddings) was not done, because the text-in pipeline is needed for the service (phase 7). A final optimisation / full-run notebook is planned for the end of the project, together with the repo hygiene list (split `requirements.txt`, LICENSE, CI).
+- **Deferred by the owner.** Removing the double encoding of train texts for bge-small (reuse the cached embeddings) was not done, because the text-in pipeline is needed for the service (phase 7). A final optimisation / full-run notebook is planned for the end of the project, together with the repo hygiene list (split `requirements.txt`, LICENSE, CI). **Closed in D23:** no full-run notebook; the requirements split, LICENSE and CI are done.
 - **Caveats.** `.pkl` files depend on library versions (recorded in the JSON) and must not be loaded from untrusted sources; the GPU fp16 encoder gives slightly different vectors on CPU.
 
 ## D17 — Error analysis of the best classical model — [notebook 05](../notebooks/05_error_analysis.ipynb)
@@ -127,7 +127,7 @@ Written because the structure changed several times on the owner's feedback and 
 - **Decision.**
   - *Owner:* analyse only TF-IDF + LinearSVC (the strongest); show a few example complaint texts (the CFPB data is public and masked).
   - *Agent, not individually approved:* slices (text-length quartiles, `XXXX` masks, before / after 2017-04-23), 95 % bootstrap CIs per class and slice, top words from coefficients, examples taken at random from the three largest error pairs.
-- **Result.** About 23 % of errors are Credit reporting ↔ Debt collection (partly label ambiguity); weakest classes *Payday…* (F1 0.615) and *Vehicle loan* (0.768, precision-limited); short texts are hardest (F1 0.755 vs 0.851 for long); the model leans on company / brand names (the effect size is unknown, see D4).
+- **Result.** About 23 % of errors are Credit reporting ↔ Debt collection (partly label ambiguity); weakest classes *Payday…* (F1 0.615) and *Vehicle loan* (0.768, precision-limited); short texts are hardest (F1 0.755 vs 0.851 for long); the model leans on company / brand names (effect size not measured at that point; partly measured later, D23).
 - **Caveats.** One model, one split, validation only; slice comparisons are descriptive and unpaired; no manual relabelling.
 
 
@@ -166,7 +166,7 @@ Written because the structure changed several times on the owner's feedback and 
   - *Agent, not individually approved:* endpoints `POST /predict` and `GET /health`; request validation (1 to 20,000 characters, blank text rejected); the text is never logged; margins are called "margin", not "score" or "probability"; a separate `requirements-serve.txt` with scikit-learn pinned to the version of the saved model (1.9.1); `python:3.11-slim`, non-root user, health check; latency measured on 300 val texts at batch size 1, in-process.
 - **Result (one machine, batch size 1).** LinearSVC ≈ 0.5 ms median and ≈ 0.9 ms p95 per call (≈ 1.9 / 2.4 ms through `POST /predict` in-process); DistilBERT on the CPU ≈ 27 / 71 ms (≈ 50× slower at the median); disk 36 MB against 256 MB; memory growth ≈ 220 against ≈ 320 MB (about 1.5×, not "several times").
 - **Docker check (Windows, Docker Desktop with WSL 2, engine 29.9.3).** The image builds, is about 700 MB and runs as the non-root user `app`; the container becomes `healthy`; `GET /health` and `POST /predict` answer over HTTP with the same top-3 margins as the in-process test; blank or missing text gives 422; the log holds no complaint text. Median per request over localhost ≈ 2.2 ms; p95 and p99 are noisy on a shared desktop (p95 from ≈ 2.5 to ≈ 15 ms over five runs).
-- **Caveats.** Not tested on Linux or in CI, not pushed to a registry; the image of a DistilBERT service was not built, so there is no image-size comparison; no load or remote-network test; no authentication or rate limiting; the length limit is a service setting; the margins are uncalibrated; the pickle depends on the scikit-learn version.
+- **Caveats.** The Docker image was not built or run on Linux or in CI (since D23 the tests run on Ubuntu in CI); not pushed to a registry; the image of a DistilBERT service was not built, so there is no image-size comparison; no load or remote-network test; no authentication or rate limiting; the length limit is a service setting; the margins are uncalibrated; the pickle depends on the scikit-learn version.
 
 ## D23 — Leakage check by company and time, and the finalisation of the repository — [notebook 10](../notebooks/10_leakage_check.ipynb)
 - **Context.** The split is random after removing duplicate texts (D3). Two leaks were not excluded: the company (the same company on both sides) and time (a deployed model scores later complaints).

@@ -125,7 +125,7 @@ Tuned TF-IDF + LinearSVC on val (4,824 errors out of 36,364). Tables: `reports/e
 - About **23 %** of the errors are Credit reporting ↔ Debt collection; these products share vocabulary and some labels are genuinely ambiguous (not measured).
 - Weakest classes: *Payday loan, title loan, or personal loan* (F1 0.615 [0.589, 0.641]) and *Vehicle loan or lease* (0.768, precision 0.71). Strongest: Mortgage 0.938.
 - Short complaints (≤ 76 words) are hardest: macro-F1 0.755 vs 0.851 for the longer half.
-- The highest-weight words are largely company names; with a random split this is partly a shortcut whose size is unknown.
+- The highest-weight words are largely company names; with a random split this is partly a shortcut, partly measured later (see "Leakage check").
 
 ![per-class F1](../reports/figures/error_f1_per_class.png)
 ![confusion matrix](../reports/figures/error_confusion.png)
@@ -204,7 +204,7 @@ The answer holds the predicted product and the top-3 classes with **raw LinearSV
 `examples/sample_complaints.json` has 18 **synthetic** complaints (two per class) for demos and tests; they are not real data and not an evaluation set.
 
 Docker (CPU inference, non-root user, only scikit-learn and FastAPI in the image): `docker build -t cfpb-classifier .` then `docker run -p 8000:8000 cfpb-classifier`.
-Checked on Windows with Docker Desktop (WSL 2): the image is about 700 MB, the container becomes `healthy`, `GET /health` and `POST /predict` answer over HTTP, blank or missing text gives 422, the log holds no complaint text, and the median time per request over localhost is about 2.2 ms (the tail is noisy on a shared desktop, see notebook 09). Not tested on Linux or in CI, not pushed to a registry.
+Checked on Windows with Docker Desktop (WSL 2): the image is about 700 MB, the container becomes `healthy`, `GET /health` and `POST /predict` answer over HTTP, blank or missing text gives 422, the log holds no complaint text, and the median time per request over localhost is about 2.2 ms (the tail is noisy on a shared desktop, see notebook 09). The Docker image is not tested on Linux or in CI and not pushed to a registry.
 
 **Trade-offs, measured on one desktop CPU** (300 validation texts, batch size 1, notebook 09; repeated runs differ by a few percent):
 
