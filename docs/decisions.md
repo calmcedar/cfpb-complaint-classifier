@@ -159,6 +159,9 @@ Written because the structure changed several times on the owner's feedback and 
 - **Result (test, one run each; the design above was not changed).** LinearSVC 0.821 [0.815, 0.827], DistilBERT 0.828 [0.823, 0.833] on the whole test; DistilBERT − LinearSVC +0.71 pp, CI [+0.25, +1.23] (better by the macro-F1 rule), McNemar p = 0.117. On the 3,000 shared texts: Sonnet zero-shot 0.8155 [0.794, 0.835] (within noise of both trained models on macro-F1), Haiku few-shot 0.7987 [0.778, 0.819] (below DistilBERT, −2.3 pp, CI [−4.1, −0.4]). Spend on test: 1.545 USD (Sonnet 1.445, Haiku 0.100). LinearSVC stays the primary model of the service.
 
 
+## D21 — withdrawn
+- The entry was withdrawn; the number is not reused.
+
 ## D22 — Service: FastAPI, Docker and the serving trade-offs — [notebook 09](../notebooks/09_service_latency.ipynb)
 - **Context.** Phase 7: the selected model (D20) as an HTTP service in a CPU Docker image, with the trade-offs against the fine-tuned model.
 - **Decision.**

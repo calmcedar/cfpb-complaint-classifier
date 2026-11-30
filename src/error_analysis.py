@@ -45,7 +45,7 @@ def per_class_table(y, pred, classes, n_boot=500) -> pd.DataFrame:
 def confusion(y, pred, classes) -> pd.DataFrame:
     """Row-normalised confusion matrix: share of each true class predicted as each class."""
     cm = pd.crosstab(pd.Categorical(y, classes), pd.Categorical(pred, classes), dropna=False)
-    return cm.div(cm.sum(1).replace(0, np.nan), axis=0)
+    return cm.div(cm.sum(axis=1).replace(0, np.nan), axis=0)
 
 
 def top_confusions(y, pred, k=10) -> pd.DataFrame:

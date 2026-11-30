@@ -3,6 +3,9 @@
 Multi-class text classification of consumer complaints from the CFPB Consumer Complaint Database into **9 financial products**
 (credit card, mortgage, debt collection, student loan, ...). Business framing: automatically route an incoming complaint to the right product team from its text alone.
 
+> **In short.** On 363,636 labelled complaints, a tuned TF-IDF + LinearSVC reaches test macro-F1 **0.821**; a fine-tuned DistilBERT adds 0.7 pp at about 50× the time per request.
+> The linear model is served with FastAPI + Docker. On hold-outs of companies absent from the training data its macro-F1 was lower, 0.70–0.73, with a different class mix ([notebook 10](notebooks/10_leakage_check.ipynb)).
+
 The repository shows how a model is built end to end: a reproducible pipeline, a fixed split with the test set opened once, model choice driven by evidence with
 uncertainty estimates (bootstrap CIs, paired tests), an honest look at what the numbers do **not** tell, and a small service. Every decision, with the evidence and who made it,
 is in [`docs/decisions.md`](docs/decisions.md); the detailed results by phase are in [`docs/results.md`](docs/results.md).
@@ -17,6 +20,10 @@ Test split (36,364 complaints, opened once, [notebook 08](notebooks/08_final_eva
 | DistilBERT, fine-tuned | 0.828 [0.823, 0.833] | 0.867 | whole test |
 | Claude Sonnet 5.5, zero-shot | 0.8155 [0.794, 0.835] | 0.847 | 3,000-text subsample |
 | Claude Haiku 5.5, few-shot | 0.7987 [0.778, 0.819] | 0.834 | 3,000-text subsample |
+
+![Test macro-F1 with 95 % bootstrap confidence intervals](reports/figures/final_macro_f1.png)
+
+Blue: whole test split. Orange: the same 3,000-text subsample. Compare models only within one colour; the horizontal axis does not start at zero.
 
 - **A tuned linear model is the serious baseline.** DistilBERT is better by 0.7 pp macro-F1 (paired CI [+0.25, +1.23]) but not in accuracy (McNemar p = 0.117), at about 50× the time per request, 7× the disk and a GPU for training (≈ 2.7 h against ≈ 85 s for LinearSVC).
 - **An LLM without any training example shows no significant macro-F1 difference from the trained models** (Sonnet, 3,000 texts; this does not show they are equal). Its accuracy on the same texts is lower (McNemar p = 0.035 against DistilBERT, 0.082 against LinearSVC; neither holds after correction for multiple comparisons). It costs about 0.48 USD per 1,000 complaints against no per-call cost; with 290k labelled complaints a per-request fee is not justified.
@@ -40,6 +47,8 @@ Test split (36,364 complaints, opened once, [notebook 08](notebooks/08_final_eva
 **How it was built.** The project was written with an AI coding agent (Claude Code). The owner made every decision; the agent proposed options with data and implemented them.
 [`docs/decisions.md`](docs/decisions.md) records, for each decision, the options, the evidence, who decided and the caveats, including which parameters the agent chose without individual approval.
 Comparisons carry uncertainty; differences inside the noise are called "within noise"; what was not checked is marked as such.
+
+**Experiment tracking.** The baseline runs and the classifier grid log parameters and metrics to a local MLflow store (SQLite, not committed); the later stages save their tables to `reports/`.
 
 ## Evaluation methodology
 
