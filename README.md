@@ -44,8 +44,8 @@ Blue: whole test split. Orange: the same 3,000-text subsample. Compare models on
 | Service, Docker, trade-offs | what it costs to serve | [09](notebooks/09_service_latency.ipynb), `src/api.py` |
 | Leakage check | does the random split flatter the model | [10](notebooks/10_leakage_check.ipynb) |
 
-**How it was built.** The project was written with an AI coding agent (Claude Code). The owner made every decision; the agent proposed options with data and implemented them.
-[`docs/decisions.md`](docs/decisions.md) records, for each decision, the options, the evidence, who decided and the caveats, including which parameters the agent chose without individual approval.
+**How it was built.** The project was written with an AI coding agent (Claude Code). The agent proposed options and settings with data and implemented them; the owner decided or accepted them.
+[`docs/decisions.md`](docs/decisions.md) records, for each decision, the options, the evidence, who decided and the caveats, including which details the agent proposed and when the owner accepted them.
 Comparisons carry uncertainty; differences inside the noise are called "within noise"; what was not checked is marked as such.
 
 **Experiment tracking.** The baseline runs and the classifier grid log parameters and metrics to a local MLflow store (SQLite, not committed); the later stages save their tables to `reports/`.
